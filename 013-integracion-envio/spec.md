@@ -2,11 +2,13 @@
 
 **Feature Branch**: `013-integracion-envio`  
 **Created**: 2026-12-01  
-**Status**: Draft  
-**Proyecto**: Sistema de Gestión de Compras, Inventario y Ventas (Almacén El Hueco (Medellín)) · **SRS**: `SRS-Almacen_El_hueco-v2.0.md` §4.9 · **Historias**: HU-89 – HU-93  
+**Status**: Draft; codigo existente no implica integracion real verificada.
+**Proyecto**: Sistema de Gestión de Compras, Inventario y Ventas (Almacén El Hueco (Medellín)) · **SRS encontrado**: v1.0 (envios fuera de alcance) · **Historias**: HU-89 – HU-93
 **Input**: "Permite calcular el costo y tiempo de entrega de un pedido enviando la dirección del cliente a una API externa de geocodificación (Nominatim) y una API externa de rutas (OpenRouteService), para que el vendedor conozca el flete estimado antes de registrar el envío. Actores: Administrador, Vendedor, Cliente."
 
 > Spec adicional de API externa. Consume servicios reales (Nominatim para geocodificación y OpenRouteService para distancia/tiempo de ruta). No es una API ficticia ni consumo solo desde frontend.
+
+> Estado de implementacion: ORS requiere `OPENROUTESERVICE_API_KEY`; sin clave no se calcula ruta y no existe fallback Haversine. El repositorio tiene pruebas con mocks, pero no evidencia de llamadas reales ni de MySQL migrado. La referencia a SRS v2.0 citada en versiones anteriores no se puede verificar porque ese archivo no esta disponible.
 
 ## Escenarios de usuario y pruebas (User Scenarios & Testing) *(obligatorio)*
 
@@ -39,12 +41,12 @@
 
 **Como** Vendedor, **quiero** asociar el resultado de una cotización de envío a un pedido, **para** que el valor del flete quede registrado al despachar.
 
-**Prueba independiente (Independent Test)**: Se prueba de forma aislada invocando `PATCH /api/v1/pedidos/:id/envio` con los datos de cotización, verificando escenarios 1 a 2.
+**Prueba independiente (Independent Test)**: Se prueba invocando `POST /api/v1/pedidos/:id/cotizacion` para calcular y asociar una cotizacion. El registro posterior de transportadora, guia y flete se hace con `PATCH /api/v1/pedidos/:id/envio` (ruta de Spec 009).
 
 **Escenarios de aceptación (Acceptance Scenarios)**:
 
-1. **Dado** un pedido pagado y una cotización válida, **cuando** registro el envío con transportadora, guía y valor de flete, **entonces** el pedido pasa a estado enviado y se guarda la cotización (200).
-2. **Dado** un pedido sin pagar o con saldo pendiente, **cuando** intento registrar el envío, **entonces** el sistema lo impide (409).
+1. **Dado** un pedido y direcciones validas, **cuando** uso `POST /api/v1/pedidos/:id/cotizacion`, **entonces** se persiste la cotizacion asociada. Despues, `PATCH /api/v1/pedidos/:id/envio` registra transportadora, guia y flete.
+2. **Dado** un pedido sin venta activa o con saldo pendiente, **cuando** intento registrar el envio mediante PATCH, **entonces** el sistema lo impide (409).
 
 ### Historia 4 — Historial de cotizaciones (Prioridad: P3) · HU-92
 
@@ -65,7 +67,7 @@
 
 **Escenarios de aceptación (Acceptance Scenarios)**:
 
-1. **Dado** variables de entorno `EXTERNAL_API_BASE_URL`, `EXTERNAL_API_TIMEOUT_MS` y opcionalmente `OPENROUTESERVICE_API_KEY`, **cuando** la aplicación inicia, **entonces** el servicio de envío usa la configuración externa sin fallar.
+1. **Dado** variables de entorno `EXTERNAL_API_BASE_URL`, `EXTERNAL_API_TIMEOUT_MS` y `OPENROUTESERVICE_API_KEY`, **cuando** se solicita una cotizacion, **entonces** el servicio usa la configuracion externa real. La clave ORS es obligatoria para calcular rutas.
 2. **Dado** una petición real a Nominatim con una dirección de Medellín, **cuando** la API responde, **entonces** el sistema devuelve coordenadas reales (200 en vivo).
 
 ## Requerimientos (Requirements) *(obligatorio)*
@@ -78,9 +80,9 @@
 - **FR-EXT-04**: El sistema DEBE aplicar un timeout configurable a cada llamada a la API externa y responder 504 si se excede. *(RF-EXT-04 · HU-93)*
 - **FR-EXT-05**: El sistema DEBE responder 502/503 cuando la API externa devuelva errores de servidor o no esté disponible. *(RF-EXT-05 · HU-89, HU-90)*
 - **FR-EXT-06**: El sistema DEBE cachear las respuestas de geocodificación y cotización por un TTL configurable, evitando llamadas repetidas a la API externa. *(RF-EXT-06 · HU-90)*
-- **FR-EXT-07**: El sistema DEBE exponer endpoints bajo `/api/v1/envio/*` siguiendo el sobre uniforme `{ ok, data, meta, error }`. *(RF-EXT-07 · HU-89 a HU-92)*
+- **FR-EXT-07**: El sistema DEBE exponer geocodificacion/cotizacion/historial bajo `/api/v1/envio/*` y la asociacion a pedido bajo `/api/v1/pedidos/:id/cotizacion`, siguiendo `{ ok, data, meta, error }`. *(RF-EXT-07 · HU-89 a HU-92)*
 - **FR-EXT-08**: El sistema DEBE validar todas las entradas con express-validator antes de llamar a la API externa (422 para datos inválidos). *(RF-EXT-08 · HU-89 a HU-92)*
-- **FR-EXT-09**: El sistema DEBE requerir autenticación JWT y rol Administrador o Vendedor en todos los endpoints de envío. *(RF-EXT-09 · HU-89 a HU-92)*
+- **FR-EXT-09**: El sistema DEBE requerir autenticacion JWT y rol Administrador o Vendedor en endpoints de cotizacion; los endpoints de pedido conservan las reglas de acceso de Spec 009. *(RF-EXT-09 · HU-89 a HU-92)*
 - **FR-EXT-10**: El sistema DEBE registrar cada cotización exitosa en una tabla de historial con origen, destino, distancia, tiempo, costo y usuario. *(RF-EXT-10 · HU-90, HU-92)*
 
 ### Requerimientos no funcionales aplicables
@@ -92,7 +94,7 @@
 
 ### Entidades clave (Key Entities)
 
-- **CotizacionEnvio**: Registro de cotización. Atributos: id_cotizacion, origen, destino, lat_origen, lng_origen, lat_destino, lng_destino, distancia_km, tiempo_min, costo_flete, fecha_consulta, id_usuario.
+- **CotizacionEnvio**: Registro de cotizacion. Atributos: id_cotizacion, origen, destino, lat_origen, lng_origen, lat_destino, lng_destino, distancia_km, tiempo_min, costo_flete, fecha_consulta, id_usuario, id_pedido opcional.
 - **Geocodificacion**: Resultado de geocodificación. Atributos: direccion_entrada, latitud, longitud, direccion_normalizada, proveedor, fecha_consulta.
 
 ## Criterios de éxito (Success Criteria) *(obligatorio)*
@@ -106,7 +108,7 @@
 ## Supuestos (Assumptions)
 
 - Se requiere acceso a internet para llamar a Nominatim y OpenRouteService.
-- OpenRouteService requiere una API key opcional; sin ella, el endpoint de cotización usa una estimación basada en distancia geodésica (haversine) y documenta la limitación.
+- OpenRouteService requiere una API key para calcular rutas. Sin ella, la cotizacion falla de forma explicita; no se usa fallback Haversine.
 - Las direcciones de origen y destino se envían como texto libre; la geocodificación las resuelve antes de calcular la ruta.
 
 ## Insumos para `/speckit.plan` (no normativo)
@@ -117,7 +119,8 @@
 |---|---|---|---|
 | GET | `/api/v1/envio/geocodificar?direccion=` | Geocodificar una dirección (Nominatim) | HU-89 |
 | GET | `/api/v1/envio/cotizar?origen=&destino=` | Calcular distancia, tiempo y costo de flete (OpenRouteService) | HU-90 |
-| PATCH | `/api/v1/pedidos/:id/envio` | Registrar envío con transportadora, guía y flete | HU-91 |
+| POST | `/api/v1/pedidos/:id/cotizacion` | Calcular y asociar una cotizacion al pedido (ruta de codigo no incluida en la tabla sugerida original) | HU-91 |
+| PATCH | `/api/v1/pedidos/:id/envio` | Registrar envio con transportadora, guia y flete despues de verificar el pago | HU-91 / Spec 009 |
 | GET | `/api/v1/envio/cotizaciones?page&limit` | Historial de cotizaciones de envío | HU-92 |
 
 **Pantallas (frontend vanilla):**

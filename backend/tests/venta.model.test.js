@@ -10,6 +10,7 @@ test('crearVenta transforma valores físicos y declara ausentes sin inferirlos',
     cliente: 'Cliente Mostrador',
     documento_cliente: '123',
     id_credito: null,
+    pedido_id: 8,
     fecha: '2026-09-08 11:15:00',
     total: '118750.00',
     pago: '118750.00',
@@ -28,6 +29,7 @@ test('crearVenta transforma valores físicos y declara ausentes sin inferirlos',
   });
 
   assert.equal(venta.total, 118750);
+  assert.equal(venta.id_pedido, 8);
   assert.equal(venta.id_vendedor, null);
   assert.equal(venta.iva, null);
   assert.equal(venta.detalles[0].subtotal, 50000);

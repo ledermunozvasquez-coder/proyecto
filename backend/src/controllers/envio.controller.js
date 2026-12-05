@@ -48,33 +48,41 @@ function crearControladorEnvio(servicio) {
     registrarCotizacionEnPedido: ejecutar(async (req, res) => {
       const { id } = req.params;
       const {
-        lat_origen, lng_origen, lat_destino, lng_destino,
-        distancia_km, tiempo_min, costo_flete, origen, destino,
+        origen, destino,
       } = req.body;
 
       const idUsuario = Number(req.usuario && req.usuario.id);
+      const cotizacion = await servicio.cotizar(origen, destino);
 
       const resultado = await servicio.registrarCotizacion({
-        origen, destino,
-        latOrigen: lat_origen, lngOrigen: lng_origen,
-        latDestino: lat_destino, lngDestino: lng_destino,
-        distanciaKm: distancia_km, tiempoMin: tiempo_min,
-        costoFlete: costo_flete,
+        origen: cotizacion.origen,
+        destino: cotizacion.destino,
+        latOrigen: cotizacion.lat_origen,
+        lngOrigen: cotizacion.lng_origen,
+        latDestino: cotizacion.lat_destino,
+        lngDestino: cotizacion.lng_destino,
+        distanciaKm: cotizacion.distancia_km,
+        tiempoMin: cotizacion.tiempo_min,
+        costoFlete: cotizacion.costo_flete,
         idUsuario,
+        idPedido: Number(id),
       });
 
       responderExito(res, {
         id_pedido: Number(id),
         id_cotizacion: resultado.id_cotizacion,
-        distancia_km: resultado.distancia_km,
-        tiempo_min: resultado.tiempo_min,
-        costo_flete: resultado.costo_flete,
+        distancia_km: cotizacion.distancia_km,
+        tiempo_min: cotizacion.tiempo_min,
+        costo_flete: cotizacion.costo_flete,
         moneda: 'COP',
       }, null, 200);
     }),
 
     listarCotizaciones: ejecutar(async (req, res) => {
-      const resultado = await servicio.listarCotizaciones(req.query);
+      const resultado = await servicio.listarCotizaciones({
+        ...req.query,
+        idUsuario: req.envioScope,
+      });
       responderExito(res, resultado.data, resultado.meta);
     }),
   };

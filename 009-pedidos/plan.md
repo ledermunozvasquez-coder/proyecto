@@ -3,13 +3,12 @@
 **Rama**: `009-pedidos`
 **SRS**: v1.0 disponible; la Spec detalla HU-67 – HU-79
 **Constitución**: Principios I–VII aplicables
-**Estado**: Implementación parcial; las operaciones que requieren columnas
-pendientes responden `501`. La propuesta `backend/database/migraciones/004_pedidos.sql`
-está preparada, no aprobada ni aplicada.
+**Estado**: rutas y logica de pedidos conectadas en codigo; despliegue pendiente
+de migraciones oficiales y de pruebas MySQL. No ejecutar SQL desde este plan.
 
 ## 1. Alcance
 
-Implementar las lecturas que el esquema físico permite (listado, búsqueda y detalle) y exponer los endpoints previstos por la Spec. Las operaciones que requieren datos de pago, reservas, auditoría o identidad de cliente no se simulan: responden con error explícito hasta aprobar los cambios de esquema. No se altera `schema.sql` ni `seed.sql`.
+Implementar pedidos y las operaciones relacionadas usando transacciones, las migraciones versionadas de `database/migrations/` y limites explicitos para comportamientos aun no resueltos. La respuesta 501 no se utiliza como sustituto de implementar la logica; si el esquema requerido no se ha aplicado, el despliegue no esta listo. No se altera `schema.sql` ni `seed.sql`.
 
 ## 2. Endpoints (13 únicos + 1 tarea programada)
 
@@ -35,24 +34,19 @@ Implementar las lecturas que el esquema físico permite (listado, búsqueda y de
 
 | Módulo | Contrato necesario | Estado |
 |--------|-------------------|--------|
-| 005-productos | Catálogo/precios y servicio central de inventario | Reserva/liberación/salida central implementadas; requieren migración 003 y backfill de reservas antes de uso |
-| 008-clientes | Cliente, tipo y estado | Consultas/estado físico implementados; falta relación a `Usuario`, dirección y autorización |
-| 003-gestion-acceso | JWT y `req.usuario` | Implementado; el portal propio no puede mapear identidad a `Clientes` |
+| 005-productos | Catálogo/precios y servicio central de inventario | Reservas/transacciones implementadas en codigo; `stock_reservado` requiere migracion 011 y conciliacion de pedidos historicos |
+| 008-clientes | Cliente, tipo y estado | Vinculo portal/asignacion vendedor depende de migracion 010 |
+| 003-gestion-acceso | JWT y `req.usuario` | Implementado; relacion cuenta-cliente depende de migracion 010 |
 
 ## 4. Cambios de base de datos (`backend/database/CAMBIOS.md`)
 
-La propuesta de `CAMBIOS.md` está versionada en
-`backend/database/migraciones/004_pedidos.sql` y depende de la migración 003 de
-producto/inventario. Ambas siguen pendientes de aprobación/aplicación. Entre
-las dependencias: `Pedidos.metodo_pago`, `fecha_confirmacion`, `subtotal`,
-`iva`, `total`, `total_abonado`, `saldo`, `requiere_envio`, `transportadora`,
-`numero_guia`, `motivo_anulacion`; índice único
-`Detalle_pedido(Pedidos_id, Producto_id)`; `Producto.stock_reservado`.
-
-Además, el esquema no vincula `Abonos` con pedidos ni vincula `Clientes` con
-`Usuario`, así que no puede sostener el portal propio ni conciliación de abonos
-por pedido. La cardinalidad y el backfill del vínculo cliente-cuenta siguen
-pendientes.
+Las propuestas de `CAMBIOS.md` se versionan en `database/migrations/`. La
+secuencia pendiente para una base con 001/002 aplicadas es 003 (condicional),
+004, 005, 006, 008, 010 y 011. La 004 aporta `Pedidos.credito_id`; 006 relaciona
+abonos y pedidos; 010 habilita el portal cliente; 011 aporta reservas y datos de
+envio/anulacion. No se agregan subtotal/IVA ni saldos de cabecera: el servicio
+deriva total, abonos y saldo de las lineas y abonos. No mezclar con la secuencia
+legada `database/migraciones/`.
 
 Columnas reutilizadas del SQL original: `id`, `codigo`, `fecha_pedido`, `fecha_vencimiento` (mapeado a vencimiento de pago), `Usuario_id` (mapeado a vendedor), `Clientes_id`, `estado`, `fecha_creacion`, `fecha_actualizacion`, `observaciones`.
 
@@ -70,7 +64,7 @@ Columnas reutilizadas del SQL original: `id`, `codigo`, `fecha_pedido`, `fecha_v
 | TBD-02 | Mecanismo de notificaciones al correo | Notificaciones registradas pero no implementadas como envío real |
 | FR-026 | Tiempo máximo pedido pagado sin recoger; quién paga el flete | Afecta lógica de envío y anulación automática |
 
-## 7. Transacciones requeridas (pendientes del esquema)
+## 7. Transacciones
 
 Una vez aprobados y desplegados los campos/restricciones faltantes, las operaciones que modifican varias tablas deberán ejecutarse en una transacción:
 - Crear pedido: Pedidos + Detalle_pedido + Producto.stock_reservado + Movimiento_Inventario
@@ -78,12 +72,18 @@ Una vez aprobados y desplegados los campos/restricciones faltantes, las operacio
 - Quitar producto de pedido: Detalle_pedido + Producto.stock_reservado
 - Anular pedido: Pedidos + Detalle_pedido + Producto.stock_reservado + Movimiento_Inventario
 
-**Estado actual**: no se ejecutan estas escrituras porque no existe una forma física de guardar reservas, método de pago, saldos y auditoría de cancelación de modo coherente. No se usa `Inventario.cantidad` como si fuera stock disponible.
+La logica de estas escrituras esta implementada en codigo con transacciones y
+bloqueos. El despliegue permanece bloqueado hasta aplicar y validar las
+migraciones requeridas, conciliar reservas historicas y probar contra MySQL.
 
-## 8. Resultado implementado y verificación
+## 8. Resultado y verificacion
 
-- Implementados con esquema actual: `GET /pedidos` (filtros/paginación) y `GET /pedidos/:id`.
-- Las respuestas derivan `total` de la suma de `Detalle_pedido.precio_total` y explicitan en `meta` que método de pago, saldo, fecha de confirmación, envío y otras columnas no están disponibles.
-- Los demás endpoints enumerados existen y validan solicitudes; las escrituras y reportes no soportados devuelven `501 ESQUEMA_PEDIDOS_PENDIENTE`.
-- PDF de pedido, alerta/tarea de vencimiento, notificaciones y reportes completos requieren datos ausentes o decisiones pendientes; no se ofrecen como terminados.
-- Pruebas unitarias con repositorios simulados; integración MySQL omitida hasta disponer de una base de pruebas.
+- Los endpoints de la tabla tienen rutas, controladores y logica de servicio en
+  codigo; no se consideran verificados hasta ejecutar integracion MySQL.
+- Las respuestas calculan total/saldo desde detalles y abonos. Correo (TBD-02),
+  politica de flete (FR-026) y anulacion automatica programada siguen pendientes.
+- El PDF, alertas y reportes estan implementados en codigo, pero no probados
+  contra un esquema migrado.
+- La suite MySQL requiere una base aislada con sufijo `_test`; ver
+  [`backend/README.md`](../backend/README.md) y
+  [`backend/docs/estado-entrega.md`](../backend/docs/estado-entrega.md).

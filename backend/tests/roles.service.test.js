@@ -116,8 +116,8 @@ test('crear rol asocia permisos activos y audita la operación', async () => {
   }, usuario);
 
   assert.equal(rol.nombre, 'Auxiliar');
-  assert.equal(rol.estado, 'activo');
-  assert.equal(rol.id_usuario_creador, 8);
+  assert.equal(rol.estado, null);
+  assert.equal(rol.id_usuario_creador, null);
   assert.deepEqual(repositorio.estado.asociaciones.get(2), [1, 2]);
   assert.equal(repositorio.estado.historial[0].accion, 'CREAR');
   assert.deepEqual(repositorio.estado.historial[0].valoresNuevos.permisos, [1, 2]);
@@ -145,54 +145,28 @@ test('crear rol rechaza nombres duplicados y permisos inexistentes o inactivos',
   );
 });
 
-test('actualizar descripción es permitido con usuarios, pero renombrar no', async () => {
+test('actualizar nombre solo cuando no hay usuarios asociados', async () => {
   const repositorio = crearRepositorioBase();
-  repositorio.estado.usuariosPorRol = 2;
   const servicio = crearServicioRoles(repositorio);
 
+  // Con usuarios asociados, cambiar el nombre está bloqueado
+  repositorio.estado.usuariosPorRol = 2;
   await assert.rejects(
     servicio.actualizarRol(1, { nombre: 'Auxiliar' }, usuario),
     (error) => error.statusCode === 409 && error.code === 'ROL_CON_USUARIOS'
   );
+
+  // Sin usuarios asociados, se puede actualizar el nombre
+  repositorio.estado.usuariosPorRol = 0;
   const actualizado = await servicio.actualizarRol(
     1,
-    { descripcion: 'Bodega y recepción' },
+    { nombre: 'Bodega y recepción' },
     usuario
   );
 
-  assert.equal(actualizado.descripcion, 'Bodega y recepción');
+  assert.equal(actualizado.nombre, 'Bodega y recepción');
   assert.equal(repositorio.estado.historial.length, 1);
   assert.equal(repositorio.estado.historial[0].accion, 'ACTUALIZAR');
-});
-
-test('cambiar estado impide inactivar roles base o con usuarios activos', async () => {
-  const repositorio = crearRepositorioBase();
-  const servicio = crearServicioRoles(repositorio);
-  repositorio.estado.roles.push({
-    id_rol: 4, nombre: 'Administrador', descripcion: 'Base', estado: 'activo',
-  });
-
-  await assert.rejects(
-    servicio.cambiarEstadoRol(4, 'inactivo', usuario),
-    (error) => error.statusCode === 409 && error.code === 'ROL_BASE'
-  );
-  repositorio.estado.usuariosPorRol = 1;
-  await assert.rejects(
-    servicio.cambiarEstadoRol(1, 'inactivo', usuario),
-    (error) => error.statusCode === 409 && error.code === 'ROL_CON_USUARIOS_ACTIVOS'
-  );
-  assert.equal(repositorio.estado.roles[0].estado, 'activo');
-});
-
-test('cambiar estado disponible persiste y registra valores anterior y nuevo', async () => {
-  const repositorio = crearRepositorioBase();
-  const servicio = crearServicioRoles(repositorio);
-
-  const actualizado = await servicio.cambiarEstadoRol(1, 'inactivo', usuario);
-
-  assert.equal(actualizado.estado, 'inactivo');
-  assert.deepEqual(repositorio.estado.historial[0].valoresAnteriores, { estado: 'activo' });
-  assert.deepEqual(repositorio.estado.historial[0].valoresNuevos, { estado: 'inactivo' });
 });
 
 test('eliminar rol rechaza dependencias y audita antes de borrar', async () => {

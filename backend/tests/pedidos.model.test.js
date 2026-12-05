@@ -20,9 +20,11 @@ test('crearPedido normaliza datos físicos y marca importes no persistidos', () 
   });
 
   assert.equal(pedido.id_pedido, 7);
+  assert.equal(pedido.subtotal, 50000);
   assert.equal(pedido.total, 50000);
   assert.equal(pedido.metodo_pago, null);
-  assert.equal(pedido.saldo, null);
+  assert.equal(pedido.iva, null);
+  assert.equal(pedido.saldo, 50000);
 });
 
 test('crearPedido normaliza detalles físicos', () => {

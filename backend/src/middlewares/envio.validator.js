@@ -31,33 +31,11 @@ const validarListarCotizaciones = [
 const validarRegistrarEnvio = [
   param('id').isInt({ min: 1 })
     .withMessage('El id del pedido debe ser un entero positivo'),
-  validarObjeto([
-    'origen', 'destino', 'lat_origen', 'lng_origen',
-    'lat_destino', 'lng_destino', 'distancia_km', 'tiempo_min',
-    'costo_flete', 'transportadora', 'numero_guia',
-  ]),
+  validarObjeto(['origen', 'destino']),
   body('origen').trim().isLength({ min: 3, max: 200 })
     .withMessage('El origen debe tener entre 3 y 200 caracteres'),
   body('destino').trim().isLength({ min: 3, max: 200 })
     .withMessage('El destino debe tener entre 3 y 200 caracteres'),
-  body('lat_origen').isDecimal()
-    .withMessage('La latitud de origen debe ser un decimal valido'),
-  body('lng_origen').isDecimal()
-    .withMessage('La longitud de origen debe ser un decimal valido'),
-  body('lat_destino').isDecimal()
-    .withMessage('La latitud de destino debe ser un decimal valido'),
-  body('lng_destino').isDecimal()
-    .withMessage('La longitud de destino debe ser un decimal valido'),
-  body('distancia_km').isFloat({ min: 0 })
-    .withMessage('La distancia debe ser un numero no negativo'),
-  body('tiempo_min').isInt({ min: 0 })
-    .withMessage('El tiempo debe ser un entero no negativo'),
-  body('costo_flete').isFloat({ min: 0 })
-    .withMessage('El costo de flete debe ser un numero no negativo'),
-  body('transportadora').trim().isLength({ min: 2, max: 60 })
-    .withMessage('La transportadora debe tener entre 2 y 60 caracteres'),
-  body('numero_guia').trim().isLength({ min: 2, max: 40 })
-    .withMessage('El numero de guia debe tener entre 2 y 40 caracteres'),
 ];
 
 module.exports = {

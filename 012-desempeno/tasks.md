@@ -10,14 +10,18 @@ significado diferente.
 - [X] Aceptar periodos semanales, mensuales, trimestrales y anuales.
 - [X] Calcular variación entre periodos y devolver `N/A` cuando el periodo previo es cero.
 - [X] Validar Administrador, JWT y filtros.
-- [ ] Filtrar comparativo por vendedor: falta `Ventas.id_vendedor`.
+- [ ] Filtrar comparativo por vendedor: el servicio responde 501 aunque la
+  migración 011 propone `Ventas.id_vendedor`; implementar el filtro después de
+  validar el esquema.
 
 ## HU-105 — Pareto de productos
 
 - [X] Agregar unidades/valor vendidos por producto y calcular el umbral acumulado 80%.
 - [X] Exportar el Pareto filtrado a PDF con límite de 10 MiB.
 - [X] Devolver metadatos de rotación no disponible.
-- [ ] Filtrar Pareto por vendedor: falta `Ventas.id_vendedor`.
+- [ ] Filtrar Pareto por vendedor: el servicio responde 501 aunque la
+  migración 011 propone `Ventas.id_vendedor`; implementar el filtro después de
+  validar el esquema.
 - [ ] Calcular rotación: falta existencia promedio histórica.
 
 ## HU-106 — Ventas por categoría

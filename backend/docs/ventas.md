@@ -20,39 +20,42 @@ ni comprobante fiscal. Excel permite `id_venta`, `codigo`, `id_cliente`,
 `tipo_transaccion`, `metodo_pago` y `estado`. Solicitar campos no almacenados
 produce `501`.
 
-## Rutas registradas, pendientes de esquema/decisión
+## Escrituras y decisiones de negocio
 
 | Método y ruta | Estado |
 |---|---|
-| `POST /ventas` | `501`: faltan subtotal, IVA, costo unitario, stock verificable y decisión tributaria. |
-| `PATCH /ventas/:id/confirmacion` | `501`: inventario no puede comprobar disponibilidad segura con el esquema actual. |
+| `POST /ventas` | Crea una venta directa, su detalle y la salida/movimiento de inventario dentro de una transacción. |
+| `PATCH /ventas/:id/confirmacion` | Pendiente: no hay estado de borrador definido; no se simula una confirmación. |
 | `GET /ventas/:id/comprobante.pdf` | `501`: alcance fiscal pendiente TBD-03/TBD-04 y faltan campos del documento. |
-| `POST /ventas/:id/productos` | `501`: falta ciclo de borrador y stock verificable. |
-| `DELETE /ventas/:id/productos/:idProducto` | `501`: falta estado de borrador y soporte de existencias reservadas. |
-| `PATCH /ventas/:id/anulacion` | `501`: falta motivo/auditoría y no se puede revertir inventario con seguridad. |
-| `POST /pedidos/:id/venta` | `501`: falta vínculo venta-pedido, saldo/método de pago físico y prevención de doble descuento. |
+| `POST /ventas/:id/productos` | Pendiente de una regla aprobada para edición posterior a la venta. |
+| `DELETE /ventas/:id/productos/:idProducto` | Pendiente de una regla aprobada para edición posterior a la venta. |
+| `PATCH /ventas/:id/anulacion` | Anula con motivo en una transacción, restituye inventario y recupera la reserva si el pedido vinculado sigue abierto. |
+| `POST /pedidos/:id/venta` | Factura el pedido una sola vez; calcula pagos/abonos, consume reservas y registra movimientos dentro de una transacción. |
 
 La anulación se restringe a Administrador con permiso `Gestionar Ventas`.
-Las escrituras válidas devuelven `501 ESQUEMA_VENTAS_PENDIENTE` con los datos
-faltantes; no modifican tablas ni inventario.
+La salida de inventario de ventas directas respeta las reservas existentes. La
+facturación del pedido consume stock y reserva una sola vez; el registro de
+envío no vuelve a descontar el inventario. Los abonos aprobados previos a la
+facturación se reflejan al crear la venta; aprobaciones/anulaciones posteriores
+actualizan el pago y saldo de la venta activa vinculada.
 
 ## Tablas y brechas del esquema
 
-Consultas: `Ventas`, `Detalle_Venta`, `Clientes`, `Metodos_de_pago` y `Producto`.
+Consultas: `Ventas`, `Detalle_Venta`, `Clientes`, `Metodos_de_pago`, `Producto`,
+`Inventario`, `Movimiento_Inventario`, `Pedidos` y `Abonos`.
 La cabecera tiene `valor_total`, `pago`, `saldo_pendiente`, `tipo_transaccion`,
 `estado`, `fecha_creacion`, cliente y método de pago. El detalle almacena
 cantidad, precio unitario y precio total.
 
-Las propuestas están versionadas en
-[`003_productos_inventario.sql`](../database/migraciones/003_productos_inventario.sql)
-y [`006_ventas.sql`](../database/migraciones/006_ventas.sql), pendientes de
-aprobación y aplicación. Faltan `Ventas.subtotal`, `Ventas.iva`, `Ventas.id_vendedor`,
-`Ventas.id_pedido`, `Ventas.motivo_anulacion`, `Detalle_Venta.costo_unitario`
-y `Producto.stock_reservado`. `Pedidos` carece de `saldo` y `metodo_pago`.
-las propuestas correspondientes están en `backend/database/CAMBIOS.md`; no se
-han aprobado ni aplicado. La tarifa y régimen fiscal permanecen sin definir
-(TBD-03/TBD-04). `schema.sql` y `seed.sql` no se modificaron; las propuestas
-permanecen pendientes en `backend/database/CAMBIOS.md`.
+`Ventas.pedido_id` (expuesto como `id_pedido` en la respuesta) depende de la
+migración 005; `Ventas.id_vendedor`,
+`Ventas.motivo_anulacion` y `Producto.stock_reservado` dependen de la 011.
+`Pedidos.metodo_pago` proviene de la migración 001, ya aplicada. Aplicar
+manualmente la secuencia oficial de
+[`../database/PLAN_EJECUCION_MIGRACIONES.md`](../database/PLAN_EJECUCION_MIGRACIONES.md)
+antes de desplegar estas escrituras. `Ventas.subtotal`, `Ventas.iva` y
+`Detalle_Venta.costo_unitario` no se inventan: tarifa/régimen tributario siguen
+sin definición (TBD-03/TBD-04). No se ejecutó SQL ni se modificó la base real.
 
 ## Errores y pruebas
 
@@ -61,7 +64,7 @@ permanecen pendientes en `backend/database/CAMBIOS.md`.
 - `404`: venta no encontrada.
 - `413`: reporte mayor a 10 MiB.
 - `422`: filtros, campos o contenido inválidos.
-- `501`: operación dependiente de datos/decisiones pendientes.
+- `501`: comprobante fiscal y campos tributarios aún pendientes.
 
 Pruebas dirigidas desde `backend/`:
 `node --test tests\\venta.model.test.js tests\\ventas.*.test.js`.

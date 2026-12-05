@@ -178,13 +178,6 @@ test('rutas de Spec 001 aplican autenticación, permisos, validación y operacio
   });
   assert.equal(actualizado.status, 200);
 
-  const inactivado = await fetch(`${baseUrl}/roles/2/estado`, {
-    method: 'PATCH',
-    headers: { ...adminHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ estado: 'inactivo' }),
-  });
-  assert.equal(inactivado.status, 200);
-
   const permisoAsociado = await fetch(`${baseUrl}/roles/1/permisos`, {
     method: 'POST',
     headers: { ...adminHeaders, 'Content-Type': 'application/json' },
@@ -203,11 +196,4 @@ test('rutas de Spec 001 aplican autenticación, permisos, validación y operacio
     headers: adminHeaders,
   });
   assert.equal(eliminado.status, 204);
-
-  const invalida = await fetch(`${baseUrl}/roles/1/estado`, {
-    method: 'PATCH',
-    headers: { ...adminHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ estado: 'borrado' }),
-  });
-  assert.equal(invalida.status, 422);
 });

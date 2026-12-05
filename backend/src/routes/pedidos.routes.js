@@ -7,11 +7,15 @@ const crearAutenticar = require('../middlewares/autenticar.middleware');
 const crearRequerirRol = require('../middlewares/requerir-rol.middleware');
 const validarCampos = require('../middlewares/validar-campos.middleware');
 const validadores = require('../middlewares/pedidos.validator');
+const ErrorAplicacion = require('../utils/error-aplicacion');
 
 function crearRutasPedidos(dependencias = {}) {
   const repositorio = dependencias.repository || pedidosRepository;
   const repositorioRoles = dependencias.rolesRepository || rolesRepository;
-  const servicio = dependencias.service || crearServicioPedidos(repositorio);
+  const servicio = dependencias.service || crearServicioPedidos(
+    repositorio,
+    dependencias.inventory
+  );
   const controlador = crearControladorPedidos(servicio);
   const router = express.Router();
   const autenticar = crearAutenticar(dependencias.jwtSecret);
@@ -23,6 +27,74 @@ function crearRutasPedidos(dependencias = {}) {
     repositorioRoles,
     ['Administrador']
   );
+  const soloCliente = crearRequerirRol(repositorioRoles, ['Cliente']);
+  const alcancePedido = async (req, res, next) => {
+    try {
+      const idUsuario = Number(req.usuario.id);
+      if (await repositorioRoles.tieneRol(idUsuario, ['Administrador'])) {
+        req.pedidoScope = {};
+        return next();
+      }
+      if (await repositorioRoles.tieneRol(idUsuario, ['Vendedor'])) {
+        req.pedidoScope = { id_vendedor_asignado: idUsuario };
+        return next();
+      }
+      if (await repositorioRoles.tieneRol(idUsuario, ['Cliente'])) {
+        req.pedidoScope = { id_cliente_usuario: idUsuario };
+        return next();
+      }
+      return next(new ErrorAplicacion('Acceso denegado', {
+        statusCode: 403,
+        code: 'ACCESO_DENEGADO',
+      }));
+    } catch (error) {
+      return next(error);
+    }
+  };
+  const limitarPorVendedor = (req, res, next) => {
+    repositorioRoles.tieneRol(Number(req.usuario.id), ['Vendedor'])
+      .then((esVendedor) => {
+        req.pedidoScope = esVendedor
+          ? { id_vendedor_asignado: Number(req.usuario.id) }
+          : {};
+        next();
+      })
+      .catch(next);
+  };
+  const limitarCreacionAVendedor = async (req, res, next) => {
+    try {
+      if (await repositorioRoles.tieneRol(Number(req.usuario.id), ['Vendedor'])) {
+        req.usuario.id_vendedor_asignado = Number(req.usuario.id);
+      }
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  };
+  const verificarPedidoAsignado = async (req, res, next) => {
+    try {
+      const idPedido = Number(req.params.id);
+      if (!Number.isSafeInteger(idPedido) || idPedido < 1) return next();
+      const idUsuario = Number(req.usuario.id);
+      if (await repositorioRoles.tieneRol(idUsuario, ['Administrador'])) {
+        return next();
+      }
+      const pedido = await repositorio.obtenerPorId(
+        idPedido,
+        undefined,
+        { id_vendedor_asignado: idUsuario }
+      );
+      if (!pedido) {
+        return next(new ErrorAplicacion('Pedido no encontrado', {
+          statusCode: 404,
+          code: 'PEDIDO_NO_ENCONTRADO',
+        }));
+      }
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  };
 
   router.get(
     '/reportes/pedidos',
@@ -35,6 +107,7 @@ function crearRutasPedidos(dependencias = {}) {
   router.post(
     '/clientes/me/pedidos',
     autenticar,
+    soloCliente,
     validadores.validarCrearPropio,
     validarCampos,
     controlador.crearPropio
@@ -42,6 +115,7 @@ function crearRutasPedidos(dependencias = {}) {
   router.get(
     '/clientes/me/pedidos',
     autenticar,
+    soloCliente,
     validadores.validarPaginacionPropia,
     validarCampos,
     controlador.listarPropios
@@ -50,6 +124,7 @@ function crearRutasPedidos(dependencias = {}) {
     '/pedidos/por-vencer',
     autenticar,
     rolesBodega,
+    limitarPorVendedor,
     validadores.validarPorVencer,
     validarCampos,
     controlador.listarPorVencer
@@ -57,7 +132,7 @@ function crearRutasPedidos(dependencias = {}) {
   router.get(
     '/pedidos',
     autenticar,
-    rolesBodega,
+    alcancePedido,
     validadores.validarListar,
     validarCampos,
     controlador.listar
@@ -66,6 +141,7 @@ function crearRutasPedidos(dependencias = {}) {
     '/pedidos',
     autenticar,
     rolesBodega,
+    limitarCreacionAVendedor,
     validadores.validarCrear,
     validarCampos,
     controlador.crear
@@ -74,6 +150,7 @@ function crearRutasPedidos(dependencias = {}) {
     '/pedidos/:id/productos',
     autenticar,
     rolesBodega,
+    verificarPedidoAsignado,
     validadores.validarAgregarProducto,
     validarCampos,
     controlador.agregarProducto
@@ -82,6 +159,7 @@ function crearRutasPedidos(dependencias = {}) {
     '/pedidos/:id/productos/:idProducto',
     autenticar,
     rolesBodega,
+    verificarPedidoAsignado,
     validadores.validarQuitarProducto,
     validarCampos,
     controlador.quitarProducto
@@ -90,6 +168,7 @@ function crearRutasPedidos(dependencias = {}) {
     '/pedidos/:id/estado',
     autenticar,
     rolesBodega,
+    verificarPedidoAsignado,
     validadores.validarCambioEstado,
     validarCampos,
     controlador.cambiarEstado
@@ -98,6 +177,7 @@ function crearRutasPedidos(dependencias = {}) {
     '/pedidos/:id/anulacion',
     autenticar,
     rolesBodega,
+    verificarPedidoAsignado,
     validadores.validarAnular,
     validarCampos,
     controlador.anular
@@ -105,7 +185,7 @@ function crearRutasPedidos(dependencias = {}) {
   router.get(
     '/pedidos/:id/pdf',
     autenticar,
-    rolesBodega,
+    alcancePedido,
     validadores.validarIdPedido,
     validarCampos,
     controlador.generarPdf
@@ -114,6 +194,7 @@ function crearRutasPedidos(dependencias = {}) {
     '/pedidos/:id/envio',
     autenticar,
     rolesBodega,
+    verificarPedidoAsignado,
     validadores.validarEnvio,
     validarCampos,
     controlador.enviar
@@ -121,7 +202,7 @@ function crearRutasPedidos(dependencias = {}) {
   router.get(
     '/pedidos/:id',
     autenticar,
-    rolesBodega,
+    alcancePedido,
     validadores.validarIdPedido,
     validarCampos,
     controlador.obtener

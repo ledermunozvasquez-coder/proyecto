@@ -1,64 +1,49 @@
-# Plan técnico — Spec 010: Créditos y abonos
+# Plan tecnico — Spec 010: Creditos y abonos
 
-**Rama prevista**: `010-creditos-abonos`
-**SRS disponible**: v1.0, HU-80–HU-94
-**Estado**: implementación parcial limitada al esquema físico vigente
+**Rama:** `010-creditos-abonos`
+**SRS disponible:** v1.0; la Spec detalla HU-80–HU-94
+**Estado:** rutas y logica de credito/abonos implementadas en codigo; despliegue
+pendiente de migraciones e integracion MySQL.
 
 ## Alcance implementado
 
-Se implementaron consultas y reglas que pueden sostenerse con las tablas físicas:
+- Consultar y crear creditos; cambiar estado y anular con motivo.
+- Consultar creditos propios y proximos a vencer.
+- Registrar abonos de bodega o reportes de pago del cliente.
+- Verificar/aprobar/rechazar y anular abonos, manteniendo saldos en transaccion.
+- Consultar cartera propia, historial y detalle; generar PDF.
+- Aplicar alcance de vendedor/cliente y validaciones de soporte, saldo,
+  duplicados y sobrepagos.
 
-- Lectura paginada y filtrada de `Credito`, con datos de `Clientes` y `Tipo_Cliente`.
-- Detalle de crédito con sus filas de `Abonos` y `Metodos_de_pago`.
-- Cambio de `Credito.estado_credito`, incluida la regla de no finalizar con saldo pendiente.
-- Lectura paginada y filtrada de abonos usando las relaciones físicas disponibles.
-- Validaciones, autenticación, permisos, respuestas centralizadas y pruebas con repositorios simulados.
+Las operaciones que modifican varias tablas usan transacciones y bloqueos.
+Estas afirmaciones describen codigo y pruebas unitarias; no son evidencia de
+ejecucion contra MySQL.
 
-## Rutas y estado
+## Dependencias fisicas y despliegue
 
-Todas las rutas se montan bajo `/api/v1`. Los detalles y ejemplos están en
-[`backend/docs/creditos-abonos.md`](../backend/docs/creditos-abonos.md).
+La secuencia oficial pendiente para una base con 001/002 aplicadas es
+003 (condicional), 004, 005, 006, 008, 010 y 011. La migracion 010 incorpora
+el enlace de Clientes con Usuario, asignacion de vendedor y datos de creditos/
+abonos; 004 y 006 enlazan pedidos con credito/abonos. Revise
+[`../backend/database/PLAN_EJECUCION_MIGRACIONES.md`](../backend/database/PLAN_EJECUCION_MIGRACIONES.md)
+antes de aplicar DDL manualmente. No mezcle `database/migrations/` con
+`database/migraciones/` ni vuelva a ejecutar 001/002.
 
-Implementables con el esquema actual:
+El SRS v1.0 describe abonos directos al credito mientras la Spec 010 incorpora
+abonos asociados a pedidos. Mantenga esa diferencia trazable; no reasigne
+registros historicos ni invente campos. Las precisiones monetarias fisicas y
+la tasa/politica de mora deben revisarse conforme a `CAMBIOS.md`.
 
-- `GET /creditos`
-- `GET /creditos/:id`
-- `PATCH /creditos/:id/estado`
-- `GET /abonos`
-- `GET /abonos/:id`
+## TBD y comportamientos no disponibles
 
-Las rutas de escritura de créditos/abonos, vistas propias, vencimientos,
-recordatorios y comprobantes están registradas y validadas, pero responden
-`501 ESQUEMA_CREDITOS_ABONOS_PENDIENTE` cuando requieren datos que el esquema
-no almacena. No se simulan cambios de saldo ni estados de abonos.
+- `TBD-02`: transporte de correo. `POST /creditos/:id/recordatorio` responde
+  `503 SERVICIO_CORREO_NO_CONFIGURADO`; no afirma que haya enviado un correo.
+- `TBD-07`: politicas de cupo, documentacion e intereses de mora.
+- Los abonos heredados sin estado se interpretan como `pagado`, segun la regla
+  de compatibilidad documentada.
 
-## Tablas y relaciones consultadas
+## Verificacion
 
-- `Credito.Clientes_id` → `Clientes.id`.
-- `Clientes.Tipo_Cliente_id` → `Tipo_Cliente.id`.
-- `Abonos.Credito_id` → `Credito.id`.
-- `Abonos.Metodos_de_pago_id` → `Metodos_de_pago.id`.
-
-Los repositorios usan `mysql2/promise`, consultas parametrizadas y ordenación
-mediante una lista permitida de columnas. No se modificó SQL.
-
-## Cambios de esquema pendientes de aprobación
-
-Consultar `backend/database/CAMBIOS.md` y la migración propuesta
-`backend/database/migraciones/005_creditos_abonos.sql`, dependiente de la
-migración 004 de pedidos. Ambas están pendientes de aprobación/aplicación. Las
-operaciones especificadas requieren atributos ausentes en `Credito` (código,
-día de pago, fecha de inicio, condiciones, motivo de anulación y usuario
-otorgante), en `Abonos` (código, pedido, cliente, soporte, estado y auditoría),
-y en `Pedidos` (saldos y totales).
-Las vistas propias y el alcance de Vendedor requieren relacionar clientes con
-usuarios y asignar vendedor. No asumir que las propuestas SQL están aprobadas.
-
-## TBD
-
-- `TBD-02`: servicio/mecanismo de notificaciones para recordatorios.
-- `TBD-07`: políticas de cupo, documentación e intereses de mora.
-
-La integración MySQL está preparada, pero no se ejecutó contra una base real:
-faltan credenciales confirmadas. La prueba de integración queda omitida hasta
-configurar una base de pruebas.
+Pruebas unitarias con repositorios simulados estan en `backend/tests/`.
+Integracion MySQL pendiente de una base aislada con sufijo `_test` y migraciones
+aplicadas. Consulte [`../backend/docs/estado-entrega.md`](../backend/docs/estado-entrega.md).

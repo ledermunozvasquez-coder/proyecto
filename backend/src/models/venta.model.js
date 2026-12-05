@@ -19,6 +19,7 @@ function crearVenta(fila) {
     id_vendedor: fila.id_vendedor == null ? null : Number(fila.id_vendedor),
     vendedor: fila.vendedor || null,
     id_credito: fila.id_credito == null ? null : Number(fila.id_credito),
+    id_pedido: fila.pedido_id == null ? null : Number(fila.pedido_id),
     fecha: fila.fecha,
     total: Number(fila.total),
     pago: fila.pago == null ? null : Number(fila.pago),
@@ -30,7 +31,7 @@ function crearVenta(fila) {
     estado: fila.estado,
     subtotal: null,
     iva: null,
-    motivo_anulacion: null,
+    motivo_anulacion: fila.motivo_anulacion || null,
   };
 
   if (Array.isArray(fila.detalles)) {

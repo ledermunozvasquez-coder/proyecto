@@ -1,6 +1,8 @@
-# Specs de spec-kit — Sistema de Gestión de Compras, Inventario y Ventas
+# Artefactos de spec-kit — Sistema de Gestión de Compras, Inventario y Ventas
 
-Una spec por módulo, generadas desde `SRS-Almacen_El_hueco-v2.0.md` y `historias-usuario-Almacen_El_hueco.md` (2026-11-21). Cada carpeta corresponde a una rama de spec-kit (`NNN-modulo`).
+Este repositorio contiene specs modulares de spec-kit. El unico SRS encontrado en el workspace es [`v1.0/SRS-Almacen_El_hueco-v1.0.md`](v1.0/SRS-Almacen_El_hueco-v1.0.md); algunas specs citan un SRS v2.0 que no esta disponible, por lo que no se asume que dicho documento exista ni que esas referencias acrediten conformidad. La Spec 013 es una extension de envios, fuera del alcance de envios del SRS v1.0.
+
+Para configurar y ejecutar la API, consulte [`backend/README.md`](backend/README.md). El estado y los bloqueos de entrega estan en [`backend/docs/estado-entrega.md`](backend/docs/estado-entrega.md). Cada carpeta de spec corresponde a una rama de spec-kit (`NNN-modulo`).
 
 ## Cómo usarlas con GitHub spec-kit
 
@@ -28,4 +30,5 @@ El orden sigue las dependencias: primero seguridad y datos maestros, luego opera
 | [`010-creditos-abonos`](010-creditos-abonos/spec.md) | Créditos y abonos | Alta | 15 | 4 / 11 / 0 | 32 | 008-clientes, 009-pedidos |
 | [`011-ventas`](011-ventas/spec.md) | Ventas | Alta | 9 | 5 / 3 / 1 | 22 | 005-productos, 008-clientes, 009-pedidos |
 | [`012-desempeno`](012-desempeno/spec.md) | Desempeño organizacional | Media | 4 | 0 / 4 / 0 | 16 | 007-compras, 011-ventas |
+| [`013-integracion-envio`](013-integracion-envio/spec.md) | Cotización de envíos | Extensión | 5 | 3 / 2 / 0 | — | 009-pedidos, API externa |
 

@@ -86,6 +86,7 @@ test('rutas de usuarios validan autenticación, permisos, datos y perfil propio'
   app.use(express.json());
   app.use('/api/v1', crearRutasUsuarios({
     repository,
+    rolesRepository: repository,
     jwtSecret: process.env.JWT_SECRET,
     passwordHasher: {
       async hash() {

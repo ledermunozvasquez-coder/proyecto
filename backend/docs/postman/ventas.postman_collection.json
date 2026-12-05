@@ -1,14 +1,26 @@
 {
   "info": {
     "name": "Almacén El Hueco — Spec 011 Ventas",
-    "description": "Consultas y reportes físicos disponibles; escrituras y comprobantes dependientes del esquema responden 501. No contiene credenciales.",
+    "description": "Spec 011. Crear venta directa, anular, facturar pedido, consultas y reportes tienen logica en codigo; algunas operaciones requieren migraciones. Confirmacion, edicion de lineas y comprobante fiscal siguen pendientes. MySQL no verificado.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
-    { "key": "token", "value": "" },
-    { "key": "ventaId", "value": "1" },
-    { "key": "pedidoId", "value": "1" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "ventaId",
+      "value": "1"
+    },
+    {
+      "key": "pedidoId",
+      "value": "1"
+    }
   ],
   "item": [
     {
@@ -18,7 +30,15 @@
           "name": "Listar y filtrar ventas",
           "request": {
             "method": "GET",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
             "url": "{{baseUrl}}/ventas?page=1&limit=10&desde=2026-09-01&hasta=2026-09-30&cliente=Ana&estado=ACTIVA"
           }
         },
@@ -26,7 +46,15 @@
           "name": "Detalle físico de venta",
           "request": {
             "method": "GET",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
             "url": "{{baseUrl}}/ventas/{{ventaId}}"
           }
         }
@@ -39,7 +67,15 @@
           "name": "Reporte PDF",
           "request": {
             "method": "GET",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
             "url": "{{baseUrl}}/reportes/ventas?desde=2026-09-01&hasta=2026-09-30&formato=pdf"
           }
         },
@@ -47,25 +83,50 @@
           "name": "Exportar Excel con campos físicos",
           "request": {
             "method": "GET",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
             "url": "{{baseUrl}}/reportes/ventas?desde=2026-09-01&hasta=2026-09-30&formato=xlsx&campos=codigo,fecha,cliente,total,metodo_pago,estado"
           }
         }
       ]
     },
     {
-      "name": "Operaciones bloqueadas por esquema (501)",
+      "name": "Operaciones sujetas a migraciones/decisiones",
       "item": [
         {
           "name": "Crear venta",
           "request": {
             "method": "POST",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"id_cliente\": 2,\n  \"metodo_pago\": \"efectivo\",\n  \"productos\": [\n    { \"id_producto\": 1, \"cantidad\": 2 }\n  ]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/ventas"
           }
@@ -74,7 +135,15 @@
           "name": "Confirmar venta",
           "request": {
             "method": "PATCH",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
             "url": "{{baseUrl}}/ventas/{{ventaId}}/confirmacion"
           }
         },
@@ -82,12 +151,29 @@
           "name": "Anular venta (Administrador con Gestionar Ventas)",
           "request": {
             "method": "PATCH",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"motivo\": \"Error de registro\",\n  \"confirmar\": true\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/ventas/{{ventaId}}/anulacion"
           }
@@ -96,8 +182,82 @@
           "name": "Facturar pedido",
           "request": {
             "method": "POST",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
             "url": "{{baseUrl}}/pedidos/{{pedidoId}}/venta"
+          }
+        },
+        {
+          "name": "Generar comprobante",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/ventas/{{ventaId}}/comprobante.pdf",
+            "description": "501 hasta resolver alcance fiscal TBD-03/TBD-04 y campos del comprobante."
+          }
+        },
+        {
+          "name": "Agregar producto a venta",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/ventas/{{ventaId}}/productos",
+            "description": "Pendiente: no hay contrato aprobado de borrador de venta.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_producto\": 1,\n  \"cantidad\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Quitar producto de venta",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/ventas/{{ventaId}}/productos/{{productoId}}",
+            "description": "Pendiente: no hay contrato aprobado de borrador de venta."
           }
         }
       ]

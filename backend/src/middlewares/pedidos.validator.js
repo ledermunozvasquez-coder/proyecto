@@ -105,7 +105,7 @@ const validarQuitarProducto = [...validarIdPedido, ...validarIdProducto];
 const validarCambioEstado = [
   ...validarIdPedido,
   validarObjeto(['estado']),
-  body('estado').isIn(['confirmado', 'preparando', 'entregado', 'enviado'])
+  body('estado').isIn(['confirmado', 'preparando', 'entregado'])
     .withMessage('El nuevo estado del pedido no es válido'),
 ];
 
@@ -130,8 +130,13 @@ const validarEnvio = [
     .withMessage('La transportadora debe tener entre 2 y 60 caracteres'),
   body('numero_guia').trim().isLength({ min: 2, max: 40 })
     .withMessage('El número de guía debe tener entre 2 y 40 caracteres'),
-  body('valor_flete').isFloat({ min: 0 })
-    .withMessage('El valor del flete debe ser un número no negativo'),
+  body('valor_flete').isFloat({ min: 0, max: 99999999.99 }).bail()
+    .custom((valor) => {
+      const texto = String(valor);
+      return !/[eE]/.test(texto)
+        && (!texto.includes('.') || texto.split('.')[1].length <= 2);
+    })
+    .withMessage('El flete debe ser un monto no negativo con máximo dos decimales'),
 ];
 
 const validarReporte = [
@@ -143,6 +148,9 @@ const validarReporte = [
     .withMessage('La fecha hasta debe ser igual o posterior a desde'),
   query('formato').isIn(['pdf', 'excel'])
     .withMessage('El formato debe ser pdf o excel'),
+  query('estado').optional().isIn([
+    'pendiente', 'confirmado', 'preparando', 'entregado', 'enviado', 'anulado',
+  ]).withMessage('El estado del pedido no es válido'),
 ];
 
 const validarPaginacionPropia = [

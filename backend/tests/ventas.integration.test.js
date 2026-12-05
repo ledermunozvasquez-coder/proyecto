@@ -1,7 +1,12 @@
 const test = require('node:test');
+const { before } = require('node:test');
 const assert = require('node:assert/strict');
 const repository = require('../src/repositories/ventas.repository');
+const { assertSafeTestDatabase } = require('./helpers/integration-database');
 
+before(() => {
+  if (process.env.RUN_DB_INTEGRATION === '1') assertSafeTestDatabase();
+});
 test('consulta ventas contra MySQL', {
   skip: process.env.RUN_DB_INTEGRATION !== '1',
 }, async () => {

@@ -17,11 +17,19 @@ function crearControladorCreditosAbonos(servicio) {
       responderExito(res, resultado.data, resultado.meta);
     }),
     obtenerCredito: ejecutar(async (req, res) => {
-      const resultado = await servicio.obtenerCredito(req.params.id);
+      const resultado = await servicio.obtenerCredito(
+        req.params.id,
+        req.query.id_vendedor_asignado
+      );
       responderExito(res, resultado.data, resultado.meta);
     }),
     crearCredito: ejecutar(async (req, res) => {
-      responderExito(res, await servicio.crearCredito(req.body), null, 201);
+      responderExito(
+        res,
+        await servicio.crearCredito(req.body, req.usuario),
+        null,
+        201
+      );
     }),
     cambiarEstadoCredito: ejecutar(async (req, res) => {
       responderExito(
@@ -80,7 +88,7 @@ function crearControladorCreditosAbonos(servicio) {
       responderExito(res, resultado.data, resultado.meta);
     }),
     obtenerAbono: ejecutar(async (req, res) => {
-      const resultado = await servicio.obtenerAbono(req.params.id);
+      const resultado = await servicio.obtenerAbono(req.params.id, req.query);
       responderExito(res, resultado.data, resultado.meta);
     }),
     anularAbono: ejecutar(async (req, res) => {
@@ -90,7 +98,7 @@ function crearControladorCreditosAbonos(servicio) {
       );
     }),
     generarPdfAbono: ejecutar(async (req, res) => {
-      const archivo = await servicio.generarPdfAbono(req.params.id);
+      const archivo = await servicio.generarPdfAbono(req.params.id, req.query);
       res.type('application/pdf')
         .setHeader('Content-Disposition', `attachment; filename="${archivo.nombre}"`)
         .status(200)
@@ -99,13 +107,19 @@ function crearControladorCreditosAbonos(servicio) {
     listarCreditosPorVencer: ejecutar(async (req, res) => {
       responderExito(
         res,
-        await servicio.listarCreditosPorVencer(req.query.dias)
+        await servicio.listarCreditosPorVencer(
+          req.query.dias,
+          req.query.id_vendedor_asignado
+        )
       );
     }),
     enviarRecordatorio: ejecutar(async (req, res) => {
       responderExito(
         res,
-        await servicio.enviarRecordatorio(req.params.id)
+        await servicio.enviarRecordatorio(
+          req.params.id,
+          req.query.id_vendedor_asignado
+        )
       );
     }),
   };

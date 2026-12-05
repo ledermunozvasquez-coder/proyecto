@@ -1,6 +1,6 @@
 const ErrorAplicacion = require('../utils/error-aplicacion');
-const { pool } = require('../config/base-datos');
 const entorno = require('../config/entorno');
+const envioRepository = require('../repositories/envio.repository');
 
 /* ========================================================================
    Cliente HTTP nativo con timeout y manejo de errores de API externa
@@ -8,6 +8,8 @@ const entorno = require('../config/entorno');
 
 const http = require('node:http');
 const https = require('node:https');
+let ultimaSolicitudNominatim = 0;
+let colaNominatim = Promise.resolve();
 
 function urlPara(modulo) {
   if (modulo === 'nominatim') {
@@ -27,12 +29,11 @@ function peticionHttp(modulo, path, opciones = {}) {
     const cliente = esHttps ? https : http;
 
     const timeoutMs = Number(entorno.externalApiTimeoutMs || 10000);
+    let abortado = false;
     const temporizador = setTimeout(() => {
-      error.abortado = true;
+      abortado = true;
       req.destroy(new Error('Tiempo de agotado esperando respuesta de la API externa'));
     }, timeoutMs);
-
-    let error = null;
 
     const req = cliente.request({
       hostname: url.hostname,
@@ -45,10 +46,10 @@ function peticionHttp(modulo, path, opciones = {}) {
         ...(opciones.headers || {}),
       },
     }, (res) => {
-      clearTimeout(temporizador);
       let datos = '';
       res.on('data', (fragmento) => { datos += fragmento; });
       res.on('end', () => {
+        clearTimeout(temporizador);
         const status = res.statusCode || 0;
         let cuerpo;
         try {
@@ -73,7 +74,7 @@ function peticionHttp(modulo, path, opciones = {}) {
 
     req.on('error', (err) => {
       clearTimeout(temporizador);
-      if (error && error.abortado) {
+      if (abortado) {
         reject(new ErrorAplicacion('Tiempo de agotado esperando respuesta de la API externa', {
           statusCode: 504,
           code: 'API_EXTERNA_TIEMPO_AGOTADO',
@@ -117,11 +118,32 @@ function guardarEnCache(clave, valor) {
   cache.set(clave, { valor, expiraEn: Date.now() + ttl });
 }
 
+async function peticionNominatim(path) {
+  let liberar;
+  const turnoActual = new Promise((resolve) => { liberar = resolve; });
+  const turnoAnterior = colaNominatim;
+  colaNominatim = turnoActual;
+  await turnoAnterior;
+  try {
+    const demora = Math.max(0, 1000 - (Date.now() - ultimaSolicitudNominatim));
+    if (demora > 0) {
+      await new Promise((resolve) => setTimeout(resolve, demora));
+    }
+    ultimaSolicitudNominatim = Date.now();
+    return await peticionHttp('nominatim', path);
+  } finally {
+    liberar();
+  }
+}
+
 /* ========================================================================
    Nominatim: geocodificacion
    ======================================================================== */
 
-async function geocodificarDireccion(direccion) {
+async function geocodificarDireccion(
+  direccion,
+  solicitar = peticionNominatim
+) {
   if (!direccion || typeof direccion !== 'string' || direccion.trim().length < 3) {
     throw new ErrorAplicacion('La direccion es obligatoria y debe tener al menos 3 caracteres', {
       statusCode: 422,
@@ -135,9 +157,23 @@ async function geocodificarDireccion(direccion) {
   if (cacheado) return { ...cacheado, desde_cache: true };
 
   const path = `/search?format=json&limit=1&q=${encodeURIComponent(direccion.trim())}`;
-  const { status, cuerpo } = await peticionHttp('nominatim', path);
+  const { status, cuerpo } = await solicitar(path);
 
-  if (status !== 200 || !Array.isArray(cuerpo) || cuerpo.length === 0) {
+  if (status === 429) {
+    throw new ErrorAplicacion('Nominatim limitó temporalmente las solicitudes', {
+      statusCode: 503,
+      code: 'NOMINATIM_LIMITE_SOLICITUDES',
+      details: { modulo: 'nominatim' },
+    });
+  }
+  if (status !== 200) {
+    throw new ErrorAplicacion(`Nominatim respondió con estado ${status}`, {
+      statusCode: 502,
+      code: 'API_EXTERNA_NO_DISPONIBLE',
+      details: { modulo: 'nominatim', status },
+    });
+  }
+  if (!Array.isArray(cuerpo) || cuerpo.length === 0) {
     throw new ErrorAplicacion('No se encontraron coordenadas para esa direccion', {
       statusCode: 404,
       code: 'DIRECCION_NO_ENCONTRADA',
@@ -170,7 +206,26 @@ async function geocodificarDireccion(direccion) {
    OpenRouteService: distancia y tiempo de ruta
    ======================================================================== */
 
-async function calcularRuta(latOrigen, lngOrigen, latDestino, lngDestino) {
+async function calcularRuta(
+  latOrigen,
+  lngOrigen,
+  latDestino,
+  lngDestino,
+  dependencias = {}
+) {
+  const apiKey = Object.prototype.hasOwnProperty.call(dependencias, 'apiKey')
+    ? dependencias.apiKey
+    : entorno.openrouteserviceApiKey;
+  if (!apiKey || !apiKey.trim()) {
+    throw new ErrorAplicacion(
+      'Configure OPENROUTESERVICE_API_KEY para calcular rutas de envío',
+      {
+        statusCode: 503,
+        code: 'OPENROUTESERVICE_API_KEY_REQUERIDA',
+        details: { variable: 'OPENROUTESERVICE_API_KEY' },
+      }
+    );
+  }
   const clave = claveCache('openrouteservice', '/directions', {
     lat_origen: latOrigen, lng_origen: lngOrigen, lat_destino: latDestino, lng_destino: lngDestino,
   });
@@ -179,30 +234,20 @@ async function calcularRuta(latOrigen, lngOrigen, latDestino, lngDestino) {
 
   const coordenadas = `${lngOrigen},${latOrigen};${lngDestino},${latDestino}`;
   const path = `/v2/directions/driving-car?coordinates=${encodeURIComponent(coordenadas)}`;
-  const headers = {};
-
-  const apiKey = entorno.openrouteserviceApiKey;
-  if (apiKey && apiKey.trim()) {
-    headers['Authorization'] = apiKey.trim();
-  }
-
-  let respuestaRuta;
-  try {
-    const { status, cuerpo } = await peticionHttp('openrouteservice', path, { headers });
-    if (status !== 200) {
-      throw new ErrorAplicacion(`La API de rutas retorno estado ${status}`, {
-        statusCode: 502,
-        code: 'API_EXTERNA_NO_DISPONIBLE',
-        details: { modulo: 'openrouteservice', status },
-      });
-    }
-    respuestaRuta = cuerpo;
-  } catch (error) {
-    // Si no hay API key, OpenRouteService retorna 403. Usamos fallback haversine.
-    if (error.statusCode === 403 && !apiKey) {
-      return calcularRutaHaversine(latOrigen, lngOrigen, latDestino, lngDestino, true);
-    }
-    throw error;
+  const solicitar = dependencias.peticionHttp || peticionHttp;
+  const { status, cuerpo: respuestaRuta } = await solicitar(
+    'openrouteservice',
+    path,
+    { headers: { Authorization: apiKey.trim() } }
+  );
+  if (status !== 200) {
+    throw new ErrorAplicacion(`OpenRouteService respondió con estado ${status}`, {
+      statusCode: status === 429 ? 503 : 502,
+      code: status === 429
+        ? 'OPENROUTESERVICE_LIMITE_SOLICITUDES'
+        : 'API_EXTERNA_NO_DISPONIBLE',
+      details: { modulo: 'openrouteservice', status },
+    });
   }
 
   const features = respuestaRuta && respuestaRuta.features;
@@ -246,26 +291,6 @@ async function calcularRuta(latOrigen, lngOrigen, latDestino, lngDestino) {
   return { ...resultado, desde_cache: false };
 }
 
-function calcularRutaHaversine(lat1, lon1, lat2, lon2, sinApiKey) {
-  const toRad = (g) => g * Math.PI / 180;
-  const R = 6371; // km
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  const distanciaKm = Math.round(2 * R * Math.asin(Math.sqrt(a)) * 100) / 100;
-  // Tiempo estimado: velocidad promedio 40 km/h en ciudad
-  const tiempoMin = Math.round((distanciaKm / 40) * 60);
-
-  return {
-    distancia_km: distanciaKm,
-    tiempo_min: tiempoMin,
-    proveedor: 'haversine-fallback',
-    ruta_geometria: null,
-    desde_cache: false,
-    aviso: sinApiKey ? 'Calculado sin clave de OpenRouteService (estimacion geodesica)' : undefined,
-  };
-}
-
 /* ========================================================================
    Costo de flete
    ======================================================================== */
@@ -281,39 +306,48 @@ function calcularCostoFlete(distanciaKm) {
    Historial de cotizaciones en MySQL
    ======================================================================== */
 
-const TABLA_COTIZACIONES_PENDIENTE = [
-  'CotizacionEnvio',
-  'id_cotizacion', 'origen', 'destino', 'lat_origen', 'lng_origen',
-  'lat_destino', 'lng_destino', 'distancia_km', 'tiempo_min',
-  'costo_flete', 'fecha_consulta', 'id_usuario',
-];
-
 function errorEsquemaPendiente() {
   return new ErrorAplicacion(
-    'La tabla CotizacionEnvio no existe en schema.sql. Aplique la migracion 007_cotizaciones_envio.sql.',
+    'La migración 008_create_cotizaciones_envio.sql debe aplicarse antes de guardar cotizaciones.',
     {
-      statusCode: 501,
+      statusCode: 503,
       code: 'ESQUEMA_COTIZACIONES_PENDIENTE',
-      details: { tabla: 'CotizacionEnvio', migracion: '007_cotizaciones_envio.sql' },
+      details: { tabla: 'CotizacionEnvio', migracion: '008_create_cotizaciones_envio.sql' },
     }
   );
 }
 
-async function verificarTablaCotizaciones() {
-  try {
-    await pool.execute('SELECT 1 FROM CotizacionEnvio LIMIT 1');
-    return true;
-  } catch (error) {
-    return false;
+function traducirErrorCotizaciones(error) {
+  if (error && error.code === 'ER_NO_SUCH_TABLE') {
+    throw errorEsquemaPendiente();
   }
+  throw error;
 }
 
 function crearServicioEnvio(dependencias = {}) {
-  const repo = dependencias.repositorio || null;
+  const repo = dependencias.repositorio || envioRepository;
+  const solicitarNominatim = dependencias.peticionNominatim || peticionNominatim;
+  const solicitarOpenRoute = dependencias.peticionHttp || peticionHttp;
+  const apiKey = Object.prototype.hasOwnProperty.call(
+    dependencias,
+    'openrouteserviceApiKey'
+  )
+    ? dependencias.openrouteserviceApiKey
+    : entorno.openrouteserviceApiKey;
+  const geocodificar = dependencias.geocodificar
+    || ((direccion) => geocodificarDireccion(direccion, solicitarNominatim));
+  const calcular = dependencias.calcularRuta
+    || ((latOrigen, lngOrigen, latDestino, lngDestino) => calcularRuta(
+      latOrigen,
+      lngOrigen,
+      latDestino,
+      lngDestino,
+      { apiKey, peticionHttp: solicitarOpenRoute }
+    ));
 
   return {
     async geocodificar(direccion) {
-      return geocodificarDireccion(direccion);
+      return geocodificar(direccion);
     },
 
     async cotizar(origen, destino) {
@@ -332,12 +366,10 @@ function crearServicioEnvio(dependencias = {}) {
         });
       }
 
-      const [geoOrigen, geoDestino] = await Promise.all([
-        geocodificarDireccion(origen.trim()),
-        geocodificarDireccion(destino.trim()),
-      ]);
+      const geoOrigen = await geocodificar(origen.trim());
+      const geoDestino = await geocodificar(destino.trim());
 
-      const ruta = await calcularRuta(
+      const ruta = await calcular(
         geoOrigen.latitud, geoOrigen.longitud,
         geoDestino.latitud, geoDestino.longitud
       );
@@ -363,53 +395,46 @@ function crearServicioEnvio(dependencias = {}) {
     },
 
     async registrarCotizacion({ origen, destino, latOrigen, lngOrigen, latDestino, lngDestino,
-      distanciaKm, tiempoMin, costoFlete, idUsuario }) {
-      const tieneTabla = await verificarTablaCotizaciones();
-      if (!tieneTabla) throw errorEsquemaPendiente();
-
-      const connection = await pool.getConnection();
+      distanciaKm, tiempoMin, costoFlete, idUsuario, idPedido = null }) {
       try {
-        await connection.beginTransaction();
-        const [resultado] = await connection.execute(
-          `INSERT INTO CotizacionEnvio
-            (origen, destino, lat_origen, lng_origen, lat_destino, lng_destino,
-             distancia_km, tiempo_min, costo_flete, fecha_consulta, id_usuario)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
-          [origen, destino, latOrigen, lngOrigen, latDestino, lngDestino,
-           distanciaKm, tiempoMin, costoFlete, idUsuario]
-        );
-        await connection.commit();
-        return { id_cotizacion: resultado.insertId, ...{ origen, destino, distancia_km: distanciaKm, tiempo_min: tiempoMin, costo_flete: costoFlete } };
+        const resultado = await repo.crearCotizacion({
+          origen,
+          destino,
+          latOrigen,
+          lngOrigen,
+          latDestino,
+          lngDestino,
+          distanciaKm,
+          tiempoMin,
+          costoFlete,
+          idUsuario,
+          idPedido,
+        });
+        return {
+          ...resultado,
+          origen,
+          destino,
+          distancia_km: distanciaKm,
+          tiempo_min: tiempoMin,
+          costo_flete: costoFlete,
+        };
       } catch (error) {
-        await connection.rollback().catch(() => { });
-        throw error;
-      } finally {
-        connection.release();
+        return traducirErrorCotizaciones(error);
       }
     },
 
-    async listarCotizaciones({ page = 1, limit = 10 }) {
-      const tieneTabla = await verificarTablaCotizaciones();
-      if (!tieneTabla) throw errorEsquemaPendiente();
-
+    async listarCotizaciones({ page = 1, limit = 10, idUsuario = null }) {
       const pageNum = Math.max(1, Number(page) || 1);
       const limitNum = Math.min(100, Math.max(1, Number(limit) || 10));
-      const offset = (pageNum - 1) * limitNum;
-
-      const [filas] = await pool.execute(
-        `SELECT id_cotizacion, origen, destino, lat_origen, lng_origen, lat_destino,
-                lng_destino, distancia_km, tiempo_min, costo_flete, fecha_consulta, id_usuario
-         FROM CotizacionEnvio
-         ORDER BY fecha_consulta DESC, id_cotizacion DESC
-         LIMIT ? OFFSET ?`,
-        [limitNum, offset]
-      );
-      const [conteo] = await pool.execute('SELECT COUNT(*) AS total FROM CotizacionEnvio');
-
-      return {
-        data: filas,
-        meta: { page: pageNum, limit: limitNum, total: Number(conteo[0].total) },
-      };
+      try {
+        return await repo.listarCotizaciones({
+          page: pageNum,
+          limit: limitNum,
+          idUsuario,
+        });
+      } catch (error) {
+        return traducirErrorCotizaciones(error);
+      }
     },
   };
 }
@@ -419,11 +444,9 @@ module.exports = {
   geocodificarDireccion,
   calcularRuta,
   calcularCostoFlete,
-  calcularRutaHaversine,
   claveCache,
   obtenerDeCache,
   guardarEnCache,
   cache,
   errorEsquemaPendiente,
-  TABLA_COTIZACIONES_PENDIENTE,
 };

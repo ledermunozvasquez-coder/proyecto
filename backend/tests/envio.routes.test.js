@@ -2,6 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const crearRutasEnvio = require('../src/routes/envio.routes').crearRutasEnvio;
+const manejarErrores = require('../src/middlewares/manejar-errores.middleware');
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-for-unit-tests-32chars';
 
@@ -49,7 +51,7 @@ function crearServicioFalso() {
           origen: { latitud: 6.2518, longitud: -75.5636 },
           destino: { latitud: 6.2019, longitud: -75.5718 },
         },
-        ruta: { distancia_km: 5.5, tiempo_min: 10, proveedor: 'haversine-fallback', desde_cache: false },
+        ruta: { distancia_km: 5.5, tiempo_min: 10, proveedor: 'openrouteservice', desde_cache: false },
         costo_flete: 11600,
         moneda: 'COP',
         aviso: null,
@@ -240,4 +242,83 @@ test('rutas de envio: listar cotizaciones -> 200 con sobre uniforme', async (t) 
   assert.equal(cuerpo.ok, true);
   assert.deepEqual(cuerpo.meta, { page: 1, limit: 10, total: 0 });
   assert.equal(cuerpo.error, null);
+});
+
+test('rutas reales guardan cotización calculada y limitan pedido al vendedor asignado', async (t) => {
+  let cotizacionGuardada;
+  let filtrosLista;
+  const service = {
+    async cotizar(origen, destino) {
+      return {
+        origen,
+        destino,
+        lat_origen: 6.25,
+        lng_origen: -75.56,
+        lat_destino: 6.2,
+        lng_destino: -75.57,
+        distancia_km: 7.5,
+        tiempo_min: 30,
+        costo_flete: 14000,
+        proveedor_ruta: 'openrouteservice',
+      };
+    },
+    async registrarCotizacion(datos) {
+      cotizacionGuardada = datos;
+      return { id_cotizacion: 32, distancia_km: datos.distanciaKm };
+    },
+    async listarCotizaciones(filtros) {
+      filtrosLista = filtros;
+      return { data: [], meta: { page: 1, limit: 10, total: 0 } };
+    },
+  };
+  const rolesRepository = {
+    async tieneRol(id, roles) {
+      return (id === 1 && roles.includes('Administrador'))
+        || (id === 2 && roles.includes('Vendedor'));
+    },
+  };
+  const pedidosRepository = {
+    async obtenerPorId(id, connection, filtros) {
+      return id === 9 && filtros.id_vendedor_asignado === 2 ? { id_pedido: 9 } : null;
+    },
+  };
+  const app = express();
+  app.use(express.json());
+  app.use('/api/v1', crearRutasEnvio({
+    repositorio: {},
+    rolesRepository,
+    pedidosRepository,
+    service,
+    jwtSecret: process.env.JWT_SECRET,
+  }));
+  app.use(manejarErrores);
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+    server.closeAllConnections();
+  }));
+  await new Promise((resolve) => server.once('listening', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}/api/v1`;
+  const token = jwt.sign({ sub: '2' }, process.env.JWT_SECRET);
+  const respuesta = await fetch(`${baseUrl}/pedidos/9/cotizacion`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      origen: 'Origen comprobado',
+      destino: 'Destino comprobado',
+    }),
+  });
+  assert.equal(respuesta.status, 200);
+  assert.equal(cotizacionGuardada.idPedido, 9);
+  assert.equal(cotizacionGuardada.idUsuario, 2);
+  assert.equal(cotizacionGuardada.distanciaKm, 7.5);
+
+  const listado = await fetch(`${baseUrl}/envio/cotizaciones?page=1&limit=10`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(listado.status, 200);
+  assert.equal(filtrosLista.idUsuario, 2);
 });

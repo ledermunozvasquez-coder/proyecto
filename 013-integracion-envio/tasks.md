@@ -1,54 +1,42 @@
-# Tareas — Spec 013: Cotización de envíos y geocodificación
+# Tareas — Spec 013: Cotizacion de envios y geocodificacion
 
-**Rama**: `013-integracion-envio`
+**Estado:** implementacion de codigo parcial; integracion real y persistencia
+MySQL pendientes.
 
-- [x] Crear spec 013 con API externa (Nominatim + OpenRouteService)
-- [x] Crear plan.md con variables de entorno, timeout, caché, 502/503/504
-- [x] Crear tasks.md con trazabilidad HU-89 a HU-93
-- [x] Implementar servicio de API externa (`src/services/envio.service.js`) con node:http, timeout, caché, manejo 502/503/504
-- [x] Implementar repository de cotizaciones (`src/repositories/envio.repository.js`) con mysql2/promise parametrizado
-- [x] Implementar controlador (`src/controllers/envio.controller.js`) con sobre uniforme {ok, data, meta, error}
-- [x] Implementar rutas (`src/routes/envio.routes.js`) con auth JWT y rol Admin/Vendedor
-- [x] Implementar validador (`src/middlewares/envio.validator.js`) con express-validator
-- [x] Registrar rutas en `src/routes/index.js`
-- [x] Agregar variables de entorno a `.env.example`
-- [x] Crear migración `backend/database/migraciones/007_cotizaciones_envio.sql`
-- [x] Crear pruebas unitarias del servicio (`backend/tests/envio.service.test.js`)
-- [x] Crear pruebas de rutas (`backend/tests/envio.routes.test.js`)
-- [x] Crear colección Postman (`backend/docs/postman/envio.postman_collection.json`)
-- [x] Ejecutar `npm test` y verificar 0 fallos
+## HU-89 — Geocodificar una direccion
 
-## HU-89 — Geocodificar una dirección · P1
+- [x] Ruta `GET /envio/geocodificar`.
+- [x] Validar entrada, llamar a Nominatim, cachear y controlar timeout/errores.
+- [x] Probar el comportamiento con mocks.
+- [ ] Verificar una solicitud real contra Nominatim.
 
-- [x] Endpoint GET /api/v1/envio/geocodificar?direccion=
-- [x] Llamada a Nominatim con timeout y caché
-- [x] Respuesta 200 con coordenadas y dirección normalizada
-- [x] Respuesta 404 si la dirección no se encuentra
-- [x] Respuesta 502/503/504 si la API externa falla
+## HU-90 — Cotizar un envio
 
-## HU-90 — Cotizar envío entre bodega y cliente · P1
+- [x] Ruta `GET /envio/cotizar`.
+- [x] Geocodificar origen/destino y consultar OpenRouteService.
+- [x] Calcular costo usando parametros configurados y cache.
+- [ ] Configurar `OPENROUTESERVICE_API_KEY` en el entorno local y verificar
+  respuesta real; la clave no esta en repo ni en Postman.
+- [x] Rechazar la falta de configuracion ORS; no hay fallback Haversine.
 
-- [x] Endpoint GET /api/v1/envio/cotizar?origen=&destino=
-- [x] Geocodificar origen y destino
-- [x] Llamada a OpenRouteService (o fallback haversine sin API key)
-- [x] Calcular costo de flete = base + distancia × costo_por_km
-- [x] Caché por TTL
-- [x] Respuesta 200 con distancia, tiempo y costo
+## HU-91 — Asociar cotizacion a pedido
 
-## HU-91 — Registrar cotización en un pedido · P2
+- [x] Ruta adicional `POST /pedidos/:id/cotizacion`, que calcula y guarda
+  cotizacion asociada al pedido.
+- [x] Mantener `PATCH /pedidos/:id/envio` como ruta separada de Spec 009 para
+  registrar transportadora, guia y flete.
+- [x] Alinear la tabla de endpoints/criterios de esta Spec con esas dos rutas.
+- [ ] Verificar la asociacion despues de aplicar migracion 008 en MySQL.
 
-- [x] Endpoint PATCH /api/v1/pedidos/:id/envio (ya existe en spec 009; se conecta con cotización)
-- [x] Validar que el pedido esté pagado o a crédito
-- [x] Guardar transportadora, numero_guia, valor_flete
+## HU-92 — Historial
 
-## HU-92 — Historial de cotizaciones · P3
+- [x] Ruta `GET /envio/cotizaciones` y repositorio parametrizado.
+- [x] Migracion oficial 008 crea `id_pedido`; migracion 009 es solo validacion.
+- [ ] Aplicar migracion 008 manualmente y probar el historial en MySQL.
 
-- [x] Endpoint GET /api/v1/envio/cotizaciones?page&limit
-- [x] Tabla CotizacionEnvio (migración 007, pendiente de aplicación)
-- [x] Respuesta 501 si el esquema no está aplicado
+## HU-93 — Consumo real
 
-## HU-93 — Consumo en vivo de API externa · P1
-
-- [x] Variables de entorno configuradas en .env.example
-- [x] Pruebas contra APIs reales (o mocks que simulan comportamiento real)
-- [x] Timeout funcional
+- [x] Documentar variables, timeout, cache y manejo de errores.
+- [x] Pruebas unitarias con mocks; no se presentan como llamadas reales.
+- [ ] Configurar y probar Nominatim/ORS reales con clave ORS.
+- [ ] No declarar la integracion completa hasta adjuntar evidencia real.

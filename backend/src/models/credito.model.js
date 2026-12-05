@@ -11,11 +11,12 @@ function crearCredito(fila) {
     estado: fila.estado_credito,
     fecha_creacion: fila.fecha_creacion,
     fecha_actualizacion: fila.fecha_actualizacion,
-    codigo: null,
-    dia_pago: null,
-    fecha_inicio: null,
-    condiciones: null,
-    cupo_disponible: null,
+    codigo: fila.codigo || null,
+    dia_pago: fila.dia_pago == null ? null : Number(fila.dia_pago),
+    fecha_inicio: fila.fecha_inicio || null,
+    condiciones: fila.condiciones || null,
+    motivo_anulacion: fila.motivo_anulacion || null,
+    cupo_disponible: Number(fila.cupo_maximo) - Number(fila.saldo_pendiente),
     abonos: Array.isArray(fila.abonos)
       ? fila.abonos.map((abono) => ({
         id_abono: Number(abono.id_abono),
@@ -24,6 +25,22 @@ function crearCredito(fila) {
         observaciones: abono.observaciones,
         metodo_pago: abono.metodo_pago,
       }))
+      : undefined,
+    pedidos: Array.isArray(fila.pedidos)
+      ? fila.pedidos.map((pedido) => {
+        const total = Number(pedido.total);
+        const totalAbonado = Number(pedido.total_abonado);
+        return {
+          id_pedido: Number(pedido.id_pedido),
+          codigo: pedido.codigo,
+          estado: pedido.estado,
+          fecha_pedido: pedido.fecha_pedido,
+          fecha_vencimiento: pedido.fecha_vencimiento,
+          total,
+          total_abonado: totalAbonado,
+          saldo_pendiente: total - totalAbonado,
+        };
+      })
       : undefined,
   };
 }

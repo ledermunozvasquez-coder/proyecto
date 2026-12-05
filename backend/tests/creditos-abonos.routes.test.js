@@ -35,6 +35,11 @@ function filaAbono() {
     fecha: '2026-09-10 10:00:00',
     observaciones: 'Abono inicial',
     metodo_pago: 'Transferencia',
+    id_pedido: 1,
+    codigo_pedido: 'PED-001',
+    codigo: 'AB-TEST',
+    estado: 'pagado',
+    saldo_pedido: '500000',
   };
 }
 
@@ -49,21 +54,111 @@ function creditoValido() {
   };
 }
 
-test('rutas de créditos y abonos validan, aplican roles y respetan límites del esquema', async (t) => {
+test('rutas de créditos y abonos validan, limitan alcance y responden sin 501', async (t) => {
+  let filtrosCreditos;
+  let filtrosAbonos;
+  let filtrosAbonoDetalle;
   const repository = {
-    async listarCreditos({ page, limit }) {
+    async ejecutarTransaccion(operacion) {
+      return operacion({
+        async execute(sql, parametros) {
+          if (sql.includes('SELECT c.id, c.estado_cliente')) {
+            return [[{
+              id: parametros[0],
+              estado_cliente: 1,
+              tipo_cliente: 'Mayorista',
+            }]];
+          }
+          if (sql.includes('SELECT id FROM Credito') &&
+              sql.includes('AND Clientes_id = ?')) {
+            return [[{ id: parametros[0] }]];
+          }
+          if (sql.includes('SELECT id FROM Credito')) return [[]];
+          if (sql.includes('SELECT id FROM Clientes')) return [[{ id: 2 }]];
+          if (sql.includes('FROM Pedidos p')) {
+            return [[{
+              id: parametros[0],
+              Clientes_id: 2,
+              credito_id: 1,
+              metodo_pago: 'Credito',
+              estado: 'pendiente',
+              total_pedido: '1000000',
+            }]];
+          }
+          if (sql.includes('FROM Metodos_de_pago')) return [[{ id: 2 }]];
+          if (sql.includes('SELECT credito_id FROM Pedidos')) {
+            return [[{ credito_id: 1 }]];
+          }
+          if (sql.includes('SELECT saldo_pendiente, estado_credito')) {
+            return [[{ saldo_pendiente: '640000', estado_credito: 'Vigente' }]];
+          }
+          if (sql.includes('SELECT saldo_pendiente FROM Credito')) {
+            return [[{ saldo_pendiente: '640000' }]];
+          }
+          if (sql.includes('SELECT id, saldo_pendiente FROM Credito')) {
+            return [[{ id: parametros[0], saldo_pendiente: '640000' }]];
+          }
+          if (sql.includes('SELECT id, estado_credito FROM Credito')) {
+            return [[{ id: parametros[0], estado_credito: 'Vigente' }]];
+          }
+          if (sql.includes('FROM Ventas')) return [[]];
+          return [{ affectedRows: 1 }];
+        },
+      });
+    },
+    async listarCreditos(filtros) {
+      filtrosCreditos = filtros;
+      const { page, limit } = filtros;
       return { data: [filaCredito()], meta: { page, limit, total: 1 } };
     },
-    async obtenerCreditoPorId(id) { return id === 1 ? filaCredito() : null; },
-    async listarAbonos({ page, limit }) {
+    async crearCredito() { return 10; },
+    async listarCreditosPropios(idUsuario, { page, limit }) {
+      return {
+        data: [{ ...filaCredito(), usuario_consultante: idUsuario }],
+        meta: { page, limit, total: 1 },
+      };
+    },
+    async listarCreditosPorVencer() { return []; },
+    async obtenerCreditoPorId(id) {
+      return id === 1 || id === 10 ? filaCredito(id) : null;
+    },
+    async listarAbonos(filtros) {
+      filtrosAbonos = filtros;
+      const { page, limit } = filtros;
       return { data: [filaAbono()], meta: { page, limit, total: 1 } };
     },
-    async obtenerAbonoPorId(id) { return id === 1 ? filaAbono() : null; },
+    async listarAbonosPropios(idUsuario, { page, limit }) {
+      return {
+        data: [{ ...filaAbono(), usuario_consultante: idUsuario }],
+        meta: { page, limit, total: 1 },
+      };
+    },
+    async obtenerAbonoPorId(id, connection, idVendedor, idClienteUsuario) {
+      filtrosAbonoDetalle = { idVendedor, idClienteUsuario };
+      return id === 1 ? filaAbono() : null;
+    },
+    async obtenerAbonoConBloqueo() {
+      return {
+        id: 1,
+        Credito_id: 1,
+        pedido_id: 1,
+        monto: '100',
+        estado: 'pagado',
+      };
+    },
+    async obtenerSaldoComprometidoPedido() { return 0; },
+    async obtenerSaldoAbonosPorPedido() { return 0; },
+    async insertarAbono() { return { id_abono: 5 }; },
+    async actualizarSaldoCredito() { return true; },
+    async actualizarEstadoAbono() { return true; },
     async actualizarEstadoCredito() { return true; },
   };
   const rolesRepository = {
     async tieneRol(id, roles) {
-      return roles.includes(id === 1 ? 'Administrador' : 'Vendedor');
+      const nombre = id === 1
+        ? 'Administrador'
+        : id === 2 ? 'Vendedor' : 'Cliente';
+      return roles.includes(nombre);
     },
   };
   const app = express();
@@ -84,6 +179,7 @@ test('rutas de créditos y abonos validan, aplican roles y respetan límites del
   const baseUrl = `http://127.0.0.1:${server.address().port}/api/v1`;
   const admin = jwt.sign({ sub: '1' }, process.env.JWT_SECRET);
   const vendedor = jwt.sign({ sub: '2' }, process.env.JWT_SECRET);
+  const cliente = jwt.sign({ sub: '3' }, process.env.JWT_SECRET);
   const headers = (token, json = false) => ({
     Authorization: `Bearer ${token}`,
     ...(json ? { 'Content-Type': 'application/json' } : {}),
@@ -100,7 +196,8 @@ test('rutas de créditos y abonos validan, aplican roles y respetan límites del
   const listaVendedor = await fetch(`${baseUrl}/creditos`, {
     headers: headers(vendedor),
   });
-  assert.equal(listaVendedor.status, 501);
+  assert.equal(listaVendedor.status, 200);
+  assert.equal(filtrosCreditos.id_vendedor_asignado, 2);
 
   const detalle = await fetch(`${baseUrl}/creditos/1`, {
     headers: headers(admin),
@@ -130,7 +227,7 @@ test('rutas de créditos y abonos validan, aplican roles y respetan límites del
     headers: headers(admin, true),
     body: JSON.stringify(creditoValido()),
   });
-  assert.equal(creditoBloqueado.status, 501);
+  assert.equal(creditoBloqueado.status, 201);
 
   const finalizarConSaldo = await fetch(`${baseUrl}/creditos/1/estado`, {
     method: 'PATCH',
@@ -144,34 +241,29 @@ test('rutas de créditos y abonos validan, aplican roles y respetan límites del
     headers: headers(admin, true),
     body: JSON.stringify({ motivo: 'Saldo en mora', confirmar: true }),
   });
-  assert.equal(anulacionCredito.status, 501);
+  assert.equal(anulacionCredito.status, 200);
 
   const porVencer = await fetch(`${baseUrl}/creditos/por-vencer?dias=5`, {
     headers: headers(admin),
   });
-  assert.equal(porVencer.status, 501);
-
-  const recordatorio = await fetch(`${baseUrl}/creditos/1/recordatorio`, {
-    method: 'POST',
-    headers: headers(admin),
-  });
-  assert.equal(recordatorio.status, 501);
+  assert.equal(porVencer.status, 200);
 
   const listarAbonos = await fetch(`${baseUrl}/abonos?page=1`, {
     headers: headers(admin),
   });
   assert.equal(listarAbonos.status, 200);
-  assert.equal((await listarAbonos.json()).data[0].id_pedido, null);
+  assert.equal((await listarAbonos.json()).data[0].id_pedido, 1);
 
   const vendedorAbonos = await fetch(`${baseUrl}/abonos`, {
     headers: headers(vendedor),
   });
-  assert.equal(vendedorAbonos.status, 501);
+  assert.equal(vendedorAbonos.status, 200);
+  assert.equal(filtrosAbonos.id_vendedor_asignado, 2);
 
   const estadoNoDisponible = await fetch(`${baseUrl}/abonos?estado=pagado`, {
     headers: headers(admin),
   });
-  assert.equal(estadoNoDisponible.status, 501);
+  assert.equal(estadoNoDisponible.status, 200);
 
   const detalleAbono = await fetch(`${baseUrl}/abonos/1`, {
     headers: headers(admin),
@@ -193,41 +285,60 @@ test('rutas de créditos y abonos validan, aplican roles y respetan límites del
     headers: headers(admin, true),
     body: JSON.stringify({ metodo_pago: 'efectivo', monto: 100 }),
   });
-  assert.equal(abonoBloqueado.status, 501);
+  assert.equal(abonoBloqueado.status, 201);
 
   const verificacion = await fetch(`${baseUrl}/abonos/1/verificacion`, {
     method: 'PATCH',
     headers: headers(admin, true),
     body: JSON.stringify({ accion: 'aprobar' }),
   });
-  assert.equal(verificacion.status, 501);
+  assert.equal(verificacion.status, 409);
 
   const anulacionAbono = await fetch(`${baseUrl}/abonos/1/anulacion`, {
     method: 'PATCH',
     headers: headers(admin, true),
     body: JSON.stringify({ motivo: 'Pago duplicado', confirmar: true }),
   });
-  assert.equal(anulacionAbono.status, 501);
+  assert.equal(anulacionAbono.status, 200);
 
   const pdfAbono = await fetch(`${baseUrl}/abonos/1/pdf`, {
     headers: headers(admin),
   });
-  assert.equal(pdfAbono.status, 501);
+  assert.equal(pdfAbono.status, 200);
 
   const abonoPropio = await fetch(`${baseUrl}/clientes/me/pedidos/1/abonos`, {
     method: 'POST',
-    headers: headers(vendedor, true),
-    body: JSON.stringify({ metodo_pago: 'transferencia', monto: 100 }),
+    headers: headers(cliente, true),
+    body: JSON.stringify({
+      metodo_pago: 'transferencia',
+      monto: 100,
+      soporte_url: 'https://example.test/receipt',
+    }),
   });
-  assert.equal(abonoPropio.status, 501);
+  assert.equal(abonoPropio.status, 201);
 
   const misCreditos = await fetch(`${baseUrl}/clientes/me/creditos`, {
-    headers: headers(vendedor),
+    headers: headers(cliente),
   });
-  assert.equal(misCreditos.status, 501);
+  assert.equal(misCreditos.status, 200);
 
   const misAbonos = await fetch(`${baseUrl}/clientes/me/abonos`, {
-    headers: headers(vendedor),
+    headers: headers(cliente),
   });
-  assert.equal(misAbonos.status, 501);
+  assert.equal(misAbonos.status, 200);
+
+  const abonosCliente = await fetch(`${baseUrl}/abonos`, {
+    headers: headers(cliente),
+  });
+  assert.equal(abonosCliente.status, 200);
+  assert.equal(filtrosAbonos.id_cliente_usuario, 3);
+
+  const detalleAbonoCliente = await fetch(`${baseUrl}/abonos/1`, {
+    headers: headers(cliente),
+  });
+  assert.equal(detalleAbonoCliente.status, 200);
+  assert.deepEqual(filtrosAbonoDetalle, {
+    idVendedor: null,
+    idClienteUsuario: 3,
+  });
 });

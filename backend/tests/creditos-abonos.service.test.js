@@ -54,10 +54,12 @@ test('listarCreditos normaliza filtros y comunica datos faltantes', async () => 
     estado: undefined,
     sort: 'valor',
     order: 'asc',
+    id_vendedor_asignado: undefined,
   });
   assert.equal(resultado.data[0].saldo_pendiente, 500);
   assert.equal(resultado.data[0].dia_pago, null);
-  assert.ok(resultado.meta.campos_no_disponibles.includes('Credito.dia_pago'));
+  assert.ok(resultado.meta.campos_no_disponibles
+    .some((campo) => campo.includes('TBD-07')));
 });
 
 test('obtenerCredito devuelve abonos y 404 para inexistente', async () => {
@@ -71,11 +73,21 @@ test('obtenerCredito devuelve abonos y 404 para inexistente', async () => {
   });
 });
 
-test('solo finaliza crédito sin saldo y permite editar el estado físico', async () => {
+test('solo finaliza crédito sin saldo y persiste el cambio de estado', async () => {
   let estadoGuardado;
   const servicio = crearServicioCreditosAbonos({
-    async obtenerCreditoPorId(id) {
-      return id === 1 ? filaCredito(1, '500') : filaCredito(2, '0');
+    async ejecutarTransaccion(operacion) {
+      return operacion({
+        async execute(sql, parametros) {
+          if (sql.startsWith('SELECT id, saldo_pendiente')) {
+            return [[{
+              id: parametros[0],
+              saldo_pendiente: parametros[0] === 1 ? '500' : '0',
+            }]];
+          }
+          return [{ affectedRows: 1 }];
+        },
+      });
     },
     async actualizarEstadoCredito(id, estado) {
       estadoGuardado = { id, estado };
@@ -94,7 +106,7 @@ test('solo finaliza crédito sin saldo y permite editar el estado físico', asyn
   assert.deepEqual(estadoGuardado, { id: 2, estado: 'finalizado' });
 });
 
-test('listarAbonos normaliza datos físicos y bloquea filtros por estado ausente', async () => {
+test('listarAbonos normaliza datos y permite filtrar por estado persistido', async () => {
   const servicio = crearServicioCreditosAbonos({
     async listarAbonos({ page, limit }) {
       return { data: [filaAbono()], meta: { page, limit, total: 1 } };
@@ -102,12 +114,17 @@ test('listarAbonos normaliza datos físicos y bloquea filtros por estado ausente
   });
   const resultado = await servicio.listarAbonos({});
   assert.equal(resultado.data[0].monto, 200);
-  assert.equal(resultado.data[0].estado, null);
+  assert.equal(resultado.data[0].estado, 'pagado');
   assert.equal(resultado.meta.total, 1);
-  await assert.rejects(servicio.listarAbonos({ estado: 'pagado' }), {
-    statusCode: 501,
-    code: 'ESQUEMA_CREDITOS_ABONOS_PENDIENTE',
+  let filtros;
+  const servicioConFiltro = crearServicioCreditosAbonos({
+    async listarAbonos(valor) {
+      filtros = valor;
+      return { data: [], meta: { page: 1, limit: 10, total: 0 } };
+    },
   });
+  await servicioConFiltro.listarAbonos({ estado: 'pagado' });
+  assert.equal(filtros.estado, 'pagado');
 });
 
 test('obtenerAbono devuelve datos físicos y 404 para inexistente', async () => {
@@ -121,24 +138,141 @@ test('obtenerAbono devuelve datos físicos y 404 para inexistente', async () => 
   });
 });
 
-test('operaciones de cartera sin columnas quedan bloqueadas con 501', async () => {
-  const servicio = crearServicioCreditosAbonos({});
-  for (const metodo of [
-    'crearCredito',
-    'anularCredito',
-    'listarCreditosPropios',
-    'registrarAbono',
-    'registrarAbonoPropio',
-    'verificarAbono',
-    'listarAbonosPropios',
-    'anularAbono',
-    'generarPdfAbono',
-    'listarCreditosPorVencer',
-    'enviarRecordatorio',
-  ]) {
-    await assert.rejects(servicio[metodo](), {
-      statusCode: 501,
-      code: 'ESQUEMA_CREDITOS_ABONOS_PENDIENTE',
-    });
-  }
+test('un mismo soporte de transferencia no puede registrarse dos veces', async () => {
+  let abonosInsertados = 0;
+  const servicio = crearServicioCreditosAbonos({
+    async ejecutarTransaccion(operacion) {
+      return operacion({
+        async execute(sql) {
+          if (sql.includes('FROM Pedidos p')) {
+            return [[{
+              id: 8,
+              Clientes_id: 2,
+              credito_id: null,
+              metodo_pago: 'Transferencia',
+              estado: 'pendiente',
+              total_pedido: '500.00',
+            }]];
+          }
+          if (sql.includes('FROM Metodos_de_pago')) return [[{ id: 2 }]];
+          if (sql.includes('SELECT id FROM Abonos')) return [[{ id: 4 }]];
+          return [[]];
+        },
+      });
+    },
+    async obtenerSaldoComprometidoPedido() { return 0; },
+    async insertarAbono() {
+      abonosInsertados += 1;
+      return { id_abono: 5 };
+    },
+  });
+
+  await assert.rejects(
+    servicio.registrarAbono(8, {
+      monto: 100,
+      metodo_pago: 'transferencia',
+      soporte_url: 'https://example.test/receipt',
+    }, { id: 1 }),
+    { statusCode: 409, code: 'SOPORTE_ABONO_DUPLICADO' }
+  );
+  assert.equal(abonosInsertados, 0);
+});
+
+test('un abono mayor al saldo del pedido se rechaza antes de insertarse', async () => {
+  let abonosInsertados = 0;
+  const servicio = crearServicioCreditosAbonos({
+    async ejecutarTransaccion(operacion) {
+      return operacion({
+        async execute(sql) {
+          if (sql.includes('FROM Pedidos p')) {
+            return [[{
+              id: 8,
+              credito_id: null,
+              metodo_pago: 'Efectivo',
+              estado: 'pendiente',
+              total_pedido: '100.00',
+            }]];
+          }
+          return [[]];
+        },
+      });
+    },
+    async obtenerSaldoComprometidoPedido() { return 0; },
+    async insertarAbono() {
+      abonosInsertados += 1;
+      return { id_abono: 5 };
+    },
+  });
+
+  await assert.rejects(
+    servicio.registrarAbono(8, { monto: 100.01, metodo_pago: 'efectivo' }, { id: 1 }),
+    { statusCode: 409, code: 'MONTO_EXCEDE_SALDO_PEDIDO' }
+  );
+  assert.equal(abonosInsertados, 0);
+});
+
+test('aprobar y anular un abono sincroniza saldos de crédito y venta', async () => {
+  const abono = {
+    id: 5,
+    Credito_id: 1,
+    pedido_id: 8,
+    monto: '100.00',
+    estado: 'pendiente',
+  };
+  let saldoCredito = 300;
+  const venta = {
+    id: 12,
+    valor_total: 500,
+    pago: 200,
+    saldo_pendiente: 300,
+  };
+  const servicio = crearServicioCreditosAbonos({
+    async ejecutarTransaccion(operacion) {
+      return operacion({
+        async execute(sql, parametros) {
+          if (sql.includes('SELECT p.id, p.credito_id')) {
+            return [[{ id: 8, credito_id: 1, total_pedido: '500.00' }]];
+          }
+          if (sql.includes('SELECT credito_id FROM Pedidos')) {
+            return [[{ credito_id: 1 }]];
+          }
+          if (sql.includes('SELECT saldo_pendiente FROM Credito')) {
+            return [[{ saldo_pendiente: saldoCredito }]];
+          }
+          if (sql.includes('FROM Ventas')) return [[{ ...venta }]];
+          if (sql.includes('UPDATE Ventas')) {
+            venta.saldo_pendiente = parametros[0];
+            venta.pago = parametros[1];
+          }
+          return [[]];
+        },
+      });
+    },
+    async obtenerAbonoConBloqueo() { return abono; },
+    async obtenerSaldoAbonosPorPedido() { return 100; },
+    async actualizarSaldoCredito(id, saldo) { saldoCredito = saldo; },
+    async actualizarEstadoAbono(id, estado) { abono.estado = estado; },
+  });
+
+  await servicio.verificarAbono(5, { accion: 'aprobar' });
+  assert.equal(venta.saldo_pendiente, 200);
+  assert.equal(venta.pago, 300);
+  assert.equal(saldoCredito, 200);
+  assert.equal(abono.estado, 'pagado');
+
+  await servicio.anularAbono(5, { motivo: 'Pago duplicado', confirmar: true });
+  assert.equal(venta.saldo_pendiente, 300);
+  assert.equal(venta.pago, 200);
+  assert.equal(saldoCredito, 300);
+  assert.equal(abono.estado, 'anulado');
+});
+
+test('un recordatorio sin transporte de correo configurado falla explícitamente', async () => {
+  const servicio = crearServicioCreditosAbonos({
+    async obtenerCreditoPorId() { return filaCredito(); },
+  });
+  await assert.rejects(servicio.enviarRecordatorio(1), {
+    statusCode: 503,
+    code: 'SERVICIO_CORREO_NO_CONFIGURADO',
+  });
 });

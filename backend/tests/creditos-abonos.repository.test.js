@@ -24,32 +24,39 @@ test('listarCreditos aplica filtros y una ordenación con columnas permitidas', 
   assert.equal(resultado.data[0].id_credito, 1);
   assert.deepEqual(resultado.meta, { page: 2, limit: 5, total: 2 });
   assert.deepEqual(llamadas[0].parametros, [
-    ...Array(8).fill('%Tienda%'),
+    ...Array(9).fill('%Tienda%'),
     'Vigente',
     5,
     5,
   ]);
   assert.deepEqual(llamadas[1].parametros, [
-    ...Array(8).fill('%Tienda%'),
+    ...Array(9).fill('%Tienda%'),
     'Vigente',
   ]);
   assert.match(llamadas[0].sql, /ORDER BY cr\.cupo_maximo ASC, cr\.id DESC/);
 });
 
-test('obtenerCreditoPorId trae los abonos asociados solo al crédito físico', async () => {
+test('obtenerCreditoPorId trae abonos y pedidos asociados al crédito', async () => {
   const llamadas = [];
   const connection = {
     async execute(sql, parametros) {
       llamadas.push({ sql, parametros });
-      return sql.includes('FROM Abonos')
-        ? [[{ id_abono: 2, monto: '100' }]]
-        : [[{ id_credito: 9, cupo_maximo: '500' }]];
+      if (sql.includes('FROM Pedidos p')) {
+        return [[{ id_pedido: 7, total: '500', total_abonado: '100' }]];
+      }
+      if (sql.includes('FROM Abonos')) return [[{ id_abono: 2, monto: '100' }]];
+      return [[{ id_credito: 9, cupo_maximo: '500' }]];
     },
   };
   const credito = await repository.obtenerCreditoPorId(9, connection);
 
   assert.equal(credito.abonos[0].id_abono, 2);
-  assert.deepEqual(llamadas.map((llamada) => llamada.parametros), [[9], [9]]);
+  assert.equal(credito.pedidos[0].id_pedido, 7);
+  assert.deepEqual(llamadas.map((llamada) => llamada.parametros), [
+    [9],
+    [9],
+    [9],
+  ]);
 });
 
 test('listarAbonos filtra cliente, texto y fechas mediante parámetros', async () => {
@@ -74,7 +81,7 @@ test('listarAbonos filtra cliente, texto y fechas mediante parámetros', async (
   assert.equal(resultado.data[0].id_abono, 5);
   assert.deepEqual(resultado.meta, { page: 1, limit: 10, total: 1 });
   assert.deepEqual(llamadas[0].parametros, [
-    ...Array(8).fill('%200%'),
+    ...Array(9).fill('%200%'),
     890123456,
     '890123456',
     '2026-09-01',
@@ -83,7 +90,7 @@ test('listarAbonos filtra cliente, texto y fechas mediante parámetros', async (
     0,
   ]);
   assert.deepEqual(llamadas[1].parametros, [
-    ...Array(8).fill('%200%'),
+    ...Array(9).fill('%200%'),
     890123456,
     '890123456',
     '2026-09-01',
@@ -100,5 +107,5 @@ test('actualizarEstadoCredito usa estado e id como valores parametrizados', asyn
     },
   };
   assert.equal(await repository.actualizarEstadoCredito(3, 'finalizado', connection), true);
-  assert.deepEqual(llamada.parametros, ['finalizado', 3]);
+  assert.deepEqual(llamada.parametros, ['finalizado', null, 3]);
 });

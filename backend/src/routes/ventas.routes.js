@@ -14,7 +14,8 @@ function crearRutasVentas(dependencias = {}) {
   const repositorioRoles = dependencias.rolesRepository || rolesRepository;
   const servicio = dependencias.service || crearServicioVentas(
     repositorio,
-    dependencias.generadoresReportes
+    dependencias.generadoresReportes,
+    dependencias.inventory
   );
   const controlador = crearControladorVentas(servicio);
   const router = express.Router();

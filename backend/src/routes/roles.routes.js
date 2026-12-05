@@ -21,13 +21,6 @@ function crearRutasRoles(dependencias = {}) {
   router.get('/roles/:id', ...proteger, validadores.validarIdRol, validarCampos, controlador.obtenerRol);
   router.post('/roles', ...proteger, validadores.validarCrearRol, validarCampos, controlador.crearRol);
   router.put('/roles/:id', ...proteger, validadores.validarActualizarRol, validarCampos, controlador.actualizarRol);
-  router.patch(
-    '/roles/:id/estado',
-    ...proteger,
-    validadores.validarCambiarEstado,
-    validarCampos,
-    controlador.cambiarEstadoRol
-  );
   router.delete('/roles/:id', ...proteger, validadores.validarIdRol, validarCampos, controlador.eliminarRol);
   router.get(
     '/permisos',

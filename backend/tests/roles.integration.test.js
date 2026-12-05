@@ -1,12 +1,17 @@
 const test = require('node:test');
+const { before } = require('node:test');
 const assert = require('node:assert/strict');
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'integration-only-secret-for-tests-32chars';
 
 const jwt = require('jsonwebtoken');
-const app = require('../src/app');
+const app = require('../src/config/app');
 const entorno = require('../src/config/entorno');
 const { pool, cerrarPool } = require('../src/config/base-datos');
+const { assertSafeTestDatabase } = require('./helpers/integration-database');
 
+before(() => {
+  if (process.env.RUN_DB_INTEGRATION === '1') assertSafeTestDatabase();
+});
 test('Spec 001 opera contra MySQL con la migración de roles aplicada', {
   skip: process.env.RUN_DB_INTEGRATION !== '1',
 }, async (t) => {

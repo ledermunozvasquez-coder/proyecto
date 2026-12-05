@@ -1,5 +1,6 @@
 const express = require('express');
 const repository = require('../repositories/usuarios.repository');
+const rolesRepository = require('../repositories/roles.repository');
 const { crearServicioUsuarios } = require('../services/usuarios.service');
 const crearControladorUsuarios = require('../controllers/usuarios.controller');
 const crearAutenticar = require('../middlewares/autenticar.middleware');
@@ -9,6 +10,7 @@ const validadores = require('../middlewares/usuarios.validator');
 
 function crearRutasUsuarios(dependencias = {}) {
   const repositorio = dependencias.repository || repository;
+  const repositorioRoles = dependencias.rolesRepository || rolesRepository;
   const router = express.Router();
   const servicio = crearServicioUsuarios(
     repositorio,
@@ -17,7 +19,7 @@ function crearRutasUsuarios(dependencias = {}) {
   const controlador = crearControladorUsuarios(servicio);
   const autenticar = crearAutenticar(dependencias.jwtSecret);
   const administrar = crearRequerirAdministrador(
-    repositorio,
+    repositorioRoles,
     'Gestionar Usuarios'
   );
 

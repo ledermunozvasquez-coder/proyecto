@@ -16,8 +16,8 @@ excluyen ventas cuyo estado físico sea `ANULADA`.
 `periodos` acepta `YYYY-MM`, `YYYY-Www`, `YYYY-Qn` o `YYYY`; ejemplo:
 `/indicadores/ventas-comparativo?periodos=2026-10,2026-11`. Si el total del
 periodo anterior es cero, `variacion_porcentual` es `"N/A"` en lugar de dividir
-por cero. Cuando se incluye `vendedor`, se devuelve `501`, ya que la tabla
-`Ventas` no almacena esa relación.
+por cero. Cuando se incluye `vendedor`, el servicio devuelve `501` actualmente:
+el filtro no esta implementado aunque la migracion 011 agrega `Ventas.id_vendedor`.
 
 Ejemplo de uso:
 
@@ -37,10 +37,12 @@ incorporado; incluyen la limitación de rotación.
 - Compras: `Compras.fecha_creacion`, `valor_total`.
 - Existencias: `Categoria` → `Producto` → `Inventario.cantidad`.
 
-El esquema no contiene `Ventas.id_vendedor`, `Detalle_Venta.costo_unitario` ni
-historial de existencias, de modo que no se filtra por vendedor, no se calcula
-ganancia bruta histórica ni rotación con stock promedio. `Compras.estado` no
-existe, por lo que las sumas mensuales no pueden excluir compras anuladas.
+El codigo no implementa filtros por vendedor (responde `501`) aunque `Ventas.id_vendedor`
+se agrega con la migracion pendiente 011. El esquema/migraciones propuestas no
+aportan `Detalle_Venta.costo_unitario` ni historial de existencias, de modo que
+no se calcula ganancia bruta historica ni rotacion con stock promedio.
+`Compras.estado` no existe, por lo que las sumas mensuales no pueden excluir
+compras anuladas.
 Las existencias informadas son el inventario físico actual.
 
 Las brechas y propuestas SQL constan en `backend/database/CAMBIOS.md`; no se

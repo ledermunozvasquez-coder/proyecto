@@ -104,9 +104,19 @@ const validarRegistrarAbono = [
     .withMessage('El método de pago debe ser efectivo o transferencia'),
   body('monto').isFloat({ min: 0 }).bail()
     .custom((monto) => Number(monto) > 0)
-    .withMessage('El monto debe ser mayor que cero'),
+    .bail()
+    .custom((monto) => {
+      const texto = String(monto);
+      return !/[eE]/.test(texto)
+        && (!texto.includes('.') || texto.split('.')[1].length <= 2);
+    })
+    .withMessage('El monto debe tener máximo dos decimales'),
   body('soporte_url').optional({ nullable: true }).isLength({ max: 255 })
     .withMessage('El soporte no puede superar 255 caracteres'),
+  body('soporte_url')
+    .if((_, { req }) => String(req.body.metodo_pago).toLowerCase() === 'transferencia')
+    .isURL({ protocols: ['http', 'https'], require_protocol: true })
+    .withMessage('El soporte debe ser una URL HTTP o HTTPS válida'),
   body('nota_credito').optional({ nullable: true }).trim().isLength({ max: 100 })
     .withMessage('La nota no puede superar 100 caracteres'),
 ];
@@ -149,6 +159,15 @@ const validarAbonosPropios = [
     .withMessage('El límite debe estar entre 1 y 100'),
   query('q').optional().trim().isLength({ max: 100 })
     .withMessage('La búsqueda no puede superar 100 caracteres'),
+  query('estado').optional().isIn(['pendiente', 'pagado', 'anulado'])
+    .withMessage('El estado del abono no es válido'),
+  query('desde').optional().isISO8601({ strict: true })
+    .withMessage('La fecha desde debe tener formato ISO 8601'),
+  query('hasta').optional().isISO8601({ strict: true })
+    .withMessage('La fecha hasta debe tener formato ISO 8601'),
+  query('hasta').optional().custom((hasta, { req }) => (
+    !req.query.desde || new Date(hasta) >= new Date(req.query.desde)
+  )).withMessage('La fecha hasta debe ser igual o posterior a desde'),
 ];
 
 module.exports = {

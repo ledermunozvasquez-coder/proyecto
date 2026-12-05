@@ -76,6 +76,7 @@ test('rutas de categorías aplican permiso, validación y bloqueos documentados'
   app.use(express.json());
   app.use('/api/v1', crearRutasCategorias({
     repository,
+    rolesRepository: repository,
     jwtSecret: process.env.JWT_SECRET,
   }));
   app.use(manejarErrores);

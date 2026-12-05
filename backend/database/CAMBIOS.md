@@ -1,9 +1,9 @@
 # CAMBIOS.md — Modificaciones al Esquema Físico
 
 **Proyecto**: Almacén El Hueco (Medellín)  
-**Especs afectadas**: 001-roles-permisos, 002-gestion-usuarios, 003-gestion-acceso, 004-categorias, 005-productos, 006-proveedores, 007-compras, 008-clientes, 009-pedidos, 010-creditos-abonos, 011-ventas, 012-desempeno
+**Especs afectadas**: 001-roles-permisos, 002-gestion-usuarios, 003-gestion-acceso, 004-categorias, 005-productos, 006-proveedores, 007-compras, 008-clientes, 009-pedidos, 010-creditos-abonos, 011-ventas, 012-desempeno, 013-integracion-envio
 **Documento único oficial**: este archivo es la única fuente de cambios de base de datos  
-**Estado**: Pendiente de revisión y ejecución sobre base de datos real  
+**Estado**: Propuestas pendientes de aprobacion/ejecucion manual, excepto 001/002 oficiales que ya se reportan aplicadas  
 
 ---
 
@@ -49,7 +49,8 @@ Estas columnas del SQL original se reutilizan sin agregar equivalentes duplicada
 
 | Columna | Tipo | Justificación | RF | HU | RN | Observación |
 |---------|------|---------------|----|----|-----|-------------|
-| `id_vendedor_asignado` | INT FK → Usuario(id), NULL | Vendedor asignado al cliente; RF-CRE-04 limita al vendedor a los créditos y abonos de sus clientes asignados | RF-CRE-04 | HU-81 | — | Pertenece al módulo 008-clientes. Coordinar con ese responsable antes de ejecutar ALTER TABLE. |
+| `Usuario_id` | INT FK → Usuario(id), NULL | Cuenta del portal vinculada al cliente | Spec 008 | HU cliente portal | — | Migración 010; vínculo único y opcional, sin asignar cuentas históricas. |
+| `id_vendedor_asignado` | INT FK → Usuario(id), NULL | Vendedor responsable; limita el alcance de cartera y pedidos | RF-CRE-04 | HU-81 | — | Migración 010; los registros históricos quedan sin asignación. |
 
 **Nota**: Esta columna es requerida por el módulo 010 (RF-CRE-04) pero su definición y población pertenecen al módulo 008-clientes.
 
@@ -78,17 +79,18 @@ Estas columnas del SQL original se reutilizan sin agregar equivalentes duplicada
 
 | Columna | Tipo | Justificación | RF | HU | RN |
 |---------|------|---------------|----|----|-----|
-| `metodo_pago` | ENUM('efectivo','transferencia','credito') | Método de pago del pedido | RF-PED-01 | HU-67 | — |
-| `fecha_confirmacion` | DATETIME NULL | Fecha de confirmación del pedido | RF-PED-11 | HU-71 | — |
-| `subtotal` | DECIMAL(14,2) | Subtotal del pedido | RF-PED-02 | HU-67 | — |
-| `iva` | DECIMAL(14,2) | IVA calculado | RF-PED-02 | HU-67 | — |
-| `total` | DECIMAL(14,2) | Total > 0 del pedido | RF-PED-02 | HU-67 | — |
-| `total_abonado` | DECIMAL(14,2) DEFAULT 0 | Suma de abonos al pedido | RF-CRE-10 | HU-87 | RN-20 |
-| `saldo` | DECIMAL(14,2) | Saldo pendiente del pedido | RF-PED-17 | HU-74 | — |
-| `requiere_envio` | BOOLEAN DEFAULT FALSE | Cliente fuera de Medellín | RF-PED-24 | HU-78 | — |
-| `transportadora` | VARCHAR(60) NULL | Nombre transportadora | RF-PED-13 | HU-71 | — |
-| `numero_guia` | VARCHAR(40) NULL | Número de guía | RF-PED-13 | HU-71 | — |
+| `metodo_pago` | VARCHAR(45) NULL | Método de pago del pedido | RF-PED-01 | HU-67 | — |
+| `fecha_confirmacion` | DATETIME NULL | Fecha de confirmación | RF-PED-11 | HU-71 | — |
+| `requiere_envio` | TINYINT(1) NOT NULL DEFAULT 0 | Indica si el pedido requiere envío | RF-PED-24 | HU-78 | — |
+| `transportadora` | VARCHAR(60) NULL | Transportadora del pedido enviado | RF-PED-13 | HU-71 | — |
+| `numero_guia` | VARCHAR(40) NULL | Guía de seguimiento | RF-PED-13 | HU-71 | — |
+| `valor_flete` | DECIMAL(10,2) NULL | Flete cotizado/registrado, sin sumarlo al saldo mientras no se defina quién lo asume | RF-PED-24 | HU-78 | — |
 | `motivo_anulacion` | VARCHAR(200) NULL | Motivo de anulación | RF-PED-18 | HU-75 | — |
+
+`metodo_pago` ya fue creado por la migración 001, aplicada. Las columnas de
+flujo/envío de esta tabla se agregan en la migración 011. Subtotal, total,
+abonos y saldo se calculan desde el detalle y los abonos; no se duplican en la
+cabecera. No se agrega `iva` mientras no se defina el régimen aplicable.
 
 ### 3.3 Tabla `Detalle_pedido`
 
@@ -102,16 +104,18 @@ Estas columnas del SQL original se reutilizan sin agregar equivalentes duplicada
 
 | Columna | Tipo | Justificación | RF | HU | RN |
 |---------|------|---------------|----|----|-----|
-| `subtotal` | DECIMAL(14,2) | Subtotal de venta | RF-VEN-01 | HU-95 | RN-22 |
-| `iva` | DECIMAL(14,2) | IVA calculado | RF-VEN-01 | HU-95 | RN-22 |
 | `id_vendedor` | INT FK → Usuario(id) | Vendedor de la venta | RF-VEN-01 | HU-95 | — |
 | `id_pedido` | INT FK → Pedidos(id) NULL | Pedido facturado (opcional) | RF-VEN-12 | HU-103 | — |
+| `motivo_anulacion` | VARCHAR(200) NULL | Motivo de anulación | RF-VEN-08 | HU venta | — |
 
 ### 3.5 Tabla `Detalle_Venta`
 
 | Columna | Tipo | Justificación | RF | HU | RN |
 |---------|------|---------------|----|----|-----|
-| `costo_unitario` | DECIMAL(12,2) | Costo para cálculo de margen | RF-VEN-01 | HU-95 | RN-22 |
+| `costo_unitario` | DECIMAL(12,2) | Costo histórico para cálculo de margen | RF-VEN-01 | HU-95 | RN-22 |
+
+`Detalle_Venta.costo_unitario` no está en la secuencia oficial pendiente: definir
+su tratamiento y migración antes de habilitar reportes de margen.
 
 ### 3.6 Tabla `Credito`
 
@@ -121,7 +125,6 @@ Estas columnas del SQL original se reutilizan sin agregar equivalentes duplicada
 | `dia_pago` | TINYINT (1–28) | Día de pago acordado | RF-CRE-01 | HU-80 | — | — |
 | `fecha_inicio` | DATE | Fecha de inicio del crédito | RF-CRE-01 | HU-80 | — | — |
 | `condiciones` | VARCHAR(500) | Condiciones del crédito | RF-CRE-01 | HU-80 | — | — |
-| `tasa_interes_mora` | DECIMAL(5,2) NULL | Intereses de mora | RF-CRE-01 | HU-80 | — | PENDIENTE TBD-07 |
 | `motivo_anulacion` | VARCHAR(200) NULL | Motivo de anulación | RF-CRE-08 | HU-85 | — | — |
 | `id_otorgado_por` | INT FK → Usuario(id) | Usuario que otorgó el crédito | RF-CRE-01 | HU-80 | RN-18 | — |
 
@@ -133,13 +136,14 @@ Estas columnas del SQL original se reutilizan sin agregar equivalentes duplicada
 |---------|------|---------------|----|----|-----|-------------|
 | `codigo` | VARCHAR(20) UNIQUE | Código de abono | RF-CRE-10 | HU-87 | — | — |
 | `id_pedido` | INT FK → Pedidos(id) | Pedido asociado al abono | RF-CRE-10 | HU-87 | RN-20 | — |
-| `id_cliente` | INT FK → Clientes(id) | Cliente que paga | RF-CRE-10 | HU-87 | — | — |
 | `soporte_url` | VARCHAR(255) NULL | Comprobante de transferencia | RF-CRE-10 | HU-87 | — | — |
-| `estado` | ENUM('pendiente','pagado','anulado') DEFAULT 'pendiente' | Estado del abono | RF-CRE-14 | HU-88 | RN-20 | — |
+| `estado` | ENUM('pendiente','pagado','anulado') NULL DEFAULT 'pagado' | Estado del abono; valores NULL históricos se interpretan como pagados | RF-CRE-14 | HU-88 | RN-20 | Migración 010 |
 | `registrado_por` | ENUM('bodega','cliente') | Quién registró el abono | RF-CRE-13 | HU-88 | — | — |
 | `nota_credito` | VARCHAR(100) NULL | Nota de crédito | RF-CRE-10 | HU-87 | — | No se asume equivalente a `observaciones` |
 
 **Nota sobre `observaciones` vs `nota_credito`**: No se asume que `observaciones` cumpla la función de `nota_credito`. Son campos con significados diferentes.
+El cliente del abono se obtiene desde el pedido/crédito asociado y no se agrega
+una columna redundante `Abonos.id_cliente`.
 
 ---
 
@@ -441,3 +445,61 @@ TBD-07 o TBD-03/TBD-04.
 la carga de `seed.sql`; calcula reservas desde pedidos activos y deja una
 consulta de verificación. Requiere revisión de resultados antes de habilitar
 operaciones de inventario.
+
+---
+
+## 10. Cambios aplicados para desbloquear POST /api/v1/pedidos (Spec 009)
+
+### 10.1 Migraciones SQL preparadas (versiónadas y reversibles)
+
+| Archivo | Cambio | Estado | Reversa |
+|---------|--------|--------|---------|
+| `database/migrations/001_add_metodo_pago_pedidos.sql` | `ALTER TABLE Pedidos ADD COLUMN metodo_pago VARCHAR(45) NULL` | Aplicada segun el estado informado; no repetir | `ALTER TABLE Pedidos DROP COLUMN metodo_pago` |
+| `database/migrations/002_add_unique_detalle_pedido_producto.sql` | `ALTER TABLE Detalle_pedido ADD CONSTRAINT uk_detalle_pedido_producto UNIQUE (Pedidos_id, Producto_id)` | Aplicada segun el estado informado; no repetir | `ALTER TABLE Detalle_pedido DROP INDEX uk_detalle_pedido_producto` |
+
+**Nota:** No se confirma aqui una consulta de duplicados contra MySQL. Las migraciones posteriores deben prevalidarse y aplicarse manualmente; `POST /api/v1/pedidos` requiere ademas las migraciones y datos conciliados que se indican en el plan oficial.
+
+### 10.2 Archivos de código modificados
+
+| Archivo | Cambio |
+|---------|--------|
+| `backend/src/repositories/pedidos.repository.js` | Agregadas funciones: `ejecutarTransaccion`, `verificarClienteExiste`, `verificarProductoExiste`, `verificarStockSuficiente`, `insertar`, `insertarDetalle`. Exportadas todas. |
+| `backend/src/services/pedidos.service.js` | Implementado `crear(datos, usuario)` con transacción MySQL. Valida cliente, producto, stock suficiente, precio histórico de `Producto.precio_venta`, y crea pedido + detalles en una sola transacción con rollback ante errores. |
+| `backend/src/models/pedido.model.js` | `crearPedido` ahora lee `fila.metodo_pago ?? null` en lugar de hardcodear `null`. |
+| `backend/tests/pedidos.routes.test.js` | Mock del repositorio actualizado con `ejecutarTransaccion`, `verificarClienteExiste`, `verificarProductoExiste`, `verificarStockSuficiente`, `insertar`, `insertarDetalle`. Prueba de creación ahora espera 201. |
+| `backend/tests/pedidos.service.test.js` | Removido `crear` de la lista de operaciones bloqueadas (501). Agregados 4 tests: creación exitosa en transacción, rechazo por cliente inexistente, rechazo por producto inexistente, rechazo por stock insuficiente. |
+
+### 10.3 Registro historico de pruebas de la primera implementacion
+
+Los siguientes conteos son historicos y no representan la suite actual ni una
+integracion MySQL aprobada. Para el estado de cierre, ejecutar `npm test` y
+`npm run test:integration` segun `backend/docs/estado-entrega.md`.
+
+| Lote | Pruebas | Pasadas | Falladas |
+|------|---------|---------|----------|
+| `tests/pedidos.routes.test.js` | 1 | 1 | 0 |
+| `tests/pedidos.service.test.js` | 7 | 7 | 0 |
+| Módulos relacionados (compras, ventas, creditos-abonos, roles, usuarios, categorias, productos, proveedores) | 8 | 8 | 0 |
+| **Total** | **16** | **16** | **0** |
+
+### 10.4 Limitación conocida
+
+Las migraciones 001 y 002 constan como **ya aplicadas** según el estado del proyecto y no deben repetirse. Ninguna migración pendiente se ejecutó desde este trabajo. Antes de aplicar DDL, ejecutar solo las consultas de lectura en `VALIDACIONES_PREVIAS_MIGRACIONES.sql`.
+
+### 10.5 Migraciones nuevas para relaciones Pedidos → Ventas → Créditos → Abonos → Envíos
+
+| Archivo | Cambio | Estado | Espec / HU |
+|---------|--------|--------|------------|
+| `database/migrations/004_add_credito_id_pedidos.sql` | `ALTER TABLE Pedidos ADD COLUMN credito_id INT NULL` + FK a `Credito.id` | Preparado | Spec 009 RN-17 / Spec 010 |
+| `database/migrations/005_add_pedido_id_ventas.sql` | `ALTER TABLE Ventas ADD COLUMN pedido_id INT NULL` + FK a `Pedidos.id` + UNIQUE | Preparado | Spec 011 HU-103 |
+| `database/migrations/006_add_pedido_id_abonos.sql` | `ALTER TABLE Abonos ADD COLUMN pedido_id INT NULL` + FK a `Pedidos.id` | Preparado | Spec 010 HU-87 / RF-CRE-10 |
+| `database/migrations/008_create_cotizaciones_envio.sql` | `CREATE TABLE CotizacionEnvio` con FK a `Usuario(id)` y `Pedidos(id)` | Preparado | Spec 013 HU-89/HU-90 |
+| `database/migrations/009_add_id_pedido_cotizaciones_envio.sql` | Validacion de solo lectura; no agrega ni repara DDL, no contar como migracion aplicada | Verificacion opcional | Spec 013 HU-91 |
+| `database/migrations/010_add_creditos_abonos_cliente_portal.sql` | Crea el rol `Cliente` si falta y agrega campos físicos de portal, créditos y abonos | Preparado | Spec 008, Spec 010 |
+| `database/migrations/011_add_pedido_venta_workflow.sql` | Stock reservado, fecha/guía/motivo de pedido y trazabilidad de venta | Preparado | Spec 009, Spec 011 |
+
+**Nota:** Las migraciones 004 a 006 de `backend/database/migraciones/` (propuestas originales) contienen columnas adicionales no incluidas en este diseño aprobado. **No aplicar ambas migraciones para la misma tabla** para evitar columnas duplicadas. Usar exclusivamente las migraciones en `backend/database/migrations/` para la secuencia oficial.
+
+**Secuencia oficial DDL pendiente:** 003 (solo si `HistorialCambios` no existe) → 004 → 005 → 006 → 008 → 010 → 011. La 009 es una consulta opcional de verificacion, no DDL. Las migraciones 001 y 002 estan aplicadas y no se repiten. El archivo 007 no existe en la carpeta oficial y no se reemplaza por propuestas de `database/migraciones/`. La migracion 008 crea una sola `CotizacionEnvio.id_pedido`; 006 crea `Abonos.pedido_id`.
+
+**Nuevas columnas son NULLABLE** para conservar integridad con registros existentes (registros históricos quedan con NULL en las nuevas columnas).

@@ -7,7 +7,7 @@ const crearAutenticar = require('../middlewares/autenticar.middleware');
 const crearRequerirRol = require('../middlewares/requerir-rol.middleware');
 const validarCampos = require('../middlewares/validar-campos.middleware');
 const validadores = require('../middlewares/creditos-abonos.validator');
-const { errorPendiente } = require('../services/creditos-abonos.service');
+const ErrorAplicacion = require('../utils/error-aplicacion');
 
 function crearRutasCreditosAbonos(dependencias = {}) {
   const repositorio = dependencias.repository || repository;
@@ -25,7 +25,7 @@ function crearRutasCreditosAbonos(dependencias = {}) {
     ['Administrador']
   );
 
-  function limitarAlcanceVendedor(operacion, pendiente) {
+  function limitarAlcanceVendedor() {
     return async (req, res, next) => {
       try {
         const esVendedor = await repositorioRoles.tieneRol(
@@ -33,7 +33,9 @@ function crearRutasCreditosAbonos(dependencias = {}) {
           ['Vendedor']
         );
         if (esVendedor) {
-          return next(errorPendiente(operacion, [pendiente]));
+          req.query.id_vendedor_asignado = req.usuario.id;
+        } else {
+          delete req.query.id_vendedor_asignado;
         }
         return next();
       } catch (error) {
@@ -42,14 +44,37 @@ function crearRutasCreditosAbonos(dependencias = {}) {
     };
   }
 
-  const alcanceCreditos = limitarAlcanceVendedor(
-    'visibilidad_creditos_vendedor',
-    'Clientes.id_vendedor_asignado no existe para limitar la cartera'
-  );
-  const alcanceAbonos = limitarAlcanceVendedor(
-    'visibilidad_abonos_vendedor',
-    'Clientes.id_vendedor_asignado no existe para limitar la cartera'
-  );
+  const alcanceCreditos = limitarAlcanceVendedor();
+  const alcanceAbonos = async (req, res, next) => {
+    try {
+      const [esAdministrador, esVendedor, esCliente] = await Promise.all([
+        repositorioRoles.tieneRol(req.usuario.id, ['Administrador']),
+        repositorioRoles.tieneRol(req.usuario.id, ['Vendedor']),
+        repositorioRoles.tieneRol(req.usuario.id, ['Cliente']),
+      ]);
+      if (esAdministrador) {
+        delete req.query.id_vendedor_asignado;
+        delete req.query.id_cliente_usuario;
+        return next();
+      }
+      if (esVendedor) {
+        req.query.id_vendedor_asignado = req.usuario.id;
+        delete req.query.id_cliente_usuario;
+        return next();
+      }
+      if (esCliente) {
+        req.query.id_cliente_usuario = req.usuario.id;
+        delete req.query.id_vendedor_asignado;
+        return next();
+      }
+      return next(new ErrorAplicacion('Acceso denegado', {
+        statusCode: 403,
+        code: 'ACCESO_DENEGADO',
+      }));
+    } catch (error) {
+      return next(error);
+    }
+  };
 
   router.get(
     '/creditos',
@@ -137,7 +162,6 @@ function crearRutasCreditosAbonos(dependencias = {}) {
   router.get(
     '/abonos',
     autenticar,
-    lecturaBodega,
     alcanceAbonos,
     validadores.validarFiltrosAbonos,
     validarCampos,
@@ -153,7 +177,6 @@ function crearRutasCreditosAbonos(dependencias = {}) {
   router.get(
     '/abonos/:id',
     autenticar,
-    lecturaBodega,
     alcanceAbonos,
     validadores.validarIdAbono,
     validarCampos,
@@ -178,7 +201,6 @@ function crearRutasCreditosAbonos(dependencias = {}) {
   router.get(
     '/abonos/:id/pdf',
     autenticar,
-    lecturaBodega,
     alcanceAbonos,
     validadores.validarIdAbono,
     validarCampos,

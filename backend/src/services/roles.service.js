@@ -106,12 +106,10 @@ function crearServicioRoles(repository) {
             throw crearError('Ya existe un rol con ese nombre', 409, 'ROL_DUPLICADO');
           }
 
-          const idNuevo = await repository.insertarRol({
-            nombre: datos.nombre,
-            descripcion: datos.descripcion,
-            estado: 'activo',
-            idUsuarioCreador: obtenerIdUsuario(usuario),
-          }, conexion);
+          const idNuevo = await repository.insertarRol(
+            { nombre: datos.nombre },
+            conexion
+          );
           await repository.insertarPermisosRol(idNuevo, permisos, conexion);
           await registrarHistorial(repository, conexion, {
             idRegistro: idNuevo,
@@ -119,8 +117,6 @@ function crearServicioRoles(repository) {
             valoresAnteriores: null,
             valoresNuevos: {
               nombre: datos.nombre,
-              descripcion: datos.descripcion,
-              estado: 'activo',
               permisos,
             },
             idUsuario: obtenerIdUsuario(usuario),
@@ -168,7 +164,6 @@ function crearServicioRoles(repository) {
 
           const nuevosValores = {
             nombre: cambios.nombre ?? rol.nombre,
-            descripcion: cambios.descripcion ?? rol.descripcion,
           };
           await repository.actualizarRol(idRol, nuevosValores, conexion);
           await registrarHistorial(repository, conexion, {
@@ -176,7 +171,6 @@ function crearServicioRoles(repository) {
             accion: 'ACTUALIZAR',
             valoresAnteriores: {
               nombre: rol.nombre,
-              descripcion: rol.descripcion,
             },
             valoresNuevos: nuevosValores,
             idUsuario: obtenerIdUsuario(usuario),
@@ -185,45 +179,6 @@ function crearServicioRoles(repository) {
       } catch (error) {
         errorDuplicado(error);
       }
-      return (await this.obtenerRol(idRol)).data;
-    },
-
-    async cambiarEstadoRol(idRol, estado, usuario) {
-      await repository.ejecutarTransaccion(async (conexion) => {
-        const rol = await repository.obtenerRolBloqueado(idRol, conexion);
-        if (!rol) {
-          throw crearError('Rol no encontrado', 404, 'ROL_NO_ENCONTRADO');
-        }
-        if (rol.estado === estado) {
-          return;
-        }
-        if (estado === 'inactivo') {
-          if (['Administrador', 'Vendedor', 'Cliente'].includes(rol.nombre)) {
-            throw crearError('No se puede inactivar un rol base', 409, 'ROL_BASE');
-          }
-          const usuariosActivos = await repository.contarUsuariosPorRol(
-            idRol,
-            true,
-            conexion
-          );
-          if (usuariosActivos > 0) {
-            throw crearError(
-              'No se puede inactivar un rol con usuarios activos',
-              409,
-              'ROL_CON_USUARIOS_ACTIVOS'
-            );
-          }
-        }
-        const estadoAnterior = rol.estado;
-        await repository.cambiarEstadoRol(idRol, estado, conexion);
-        await registrarHistorial(repository, conexion, {
-          idRegistro: idRol,
-          accion: 'CAMBIAR_ESTADO',
-          valoresAnteriores: { estado: estadoAnterior },
-          valoresNuevos: { estado },
-          idUsuario: obtenerIdUsuario(usuario),
-        });
-      });
       return (await this.obtenerRol(idRol)).data;
     },
 

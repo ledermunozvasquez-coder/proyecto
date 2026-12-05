@@ -1,87 +1,62 @@
-# Plan Técnico — Spec 013: Cotización de envíos y geocodificación (API externa)
+# Plan tecnico — Spec 013: Cotizacion de envios y geocodificacion
 
-**Rama**: `013-integracion-envio`  
-**SRS**: v1.0 disponible; la Spec detalla HU-89 – HU-93  
-**Constitución**: Principios I–VII aplicables  
-**Estado**: Implementación completa contra APIs externas reales (Nominatim + OpenRouteService)
+**Rama:** `013-integracion-envio`
+**Fuente:** Spec adicional; el SRS v1.0 disponible deja envios fuera de alcance.
+**Estado:** rutas y cliente HTTP implementados; uso real de ORS y persistencia
+MySQL no verificados.
 
-## 1. Alcance
+## Alcance implementado
 
-Implementar la integración con APIs externas desde el backend:
-- **Nominatim** (OpenStreetMap): geocodificación de direcciones a coordenadas.
-- **OpenRouteService**: cálculo de distancia y tiempo de ruta entre dos coordenadas (perfil driving-car).
-- Caché en memoria con TTL para evitar llamadas repetidas.
-- Timeout configurable por llamada.
-- Manejo de errores 502/503/504 de la API externa.
-- Historial de cotizaciones en MySQL (tabla `CotizacionEnvio`).
-- Endpoints bajo `/api/v1/envio/*` con autenticación JWT y autorización por rol.
+- Geocodificar con Nominatim, cache y timeout configurable.
+- Cotizar distancia, tiempo y costo mediante OpenRouteService.
+- Persistir y listar el historial de cotizaciones y asociar una nueva cotizacion
+  al pedido.
+- Manejar errores de validacion, timeout y disponibilidad externa sin exponer
+  credenciales.
 
-No se usa ORM; todo el acceso a MySQL usa `mysql2/promise` con parámetros. No se agregan dependencias de npm fuera de las permitidas por la constitución (se usa `node:http` nativo para llamadas HTTP externas).
+Nominatim puede usarse sin API key. OpenRouteService requiere
+`OPENROUTESERVICE_API_KEY`; sin clave el codigo no calcula una ruta y no usa
+fallback Haversine ni una integracion simulada.
 
-## 2. Endpoints (4 únicos)
+## Rutas reales
 
-| # | Método | Ruta | HU | Prioridad |
-|---|--------|------|----|-----------|
-| 1 | GET | `/api/v1/envio/geocodificar?direccion=` | HU-89 | P1 |
-| 2 | GET | `/api/v1/envio/cotizar?origen=&destino=` | HU-90 | P1 |
-| 3 | PATCH | `/api/v1/pedidos/:id/envio` | HU-91 | P2 |
-| 4 | GET | `/api/v1/envio/cotizaciones?page&limit` | HU-92 | P3 |
+| Metodo | Ruta | Comportamiento |
+|---|---|---|
+| `GET` | `/api/v1/envio/geocodificar?direccion=` | Geocodificar con Nominatim. |
+| `GET` | `/api/v1/envio/cotizar?origen=&destino=` | Consultar Nominatim y calcular ruta con ORS; requiere clave. |
+| `POST` | `/api/v1/pedidos/:id/cotizacion` | Calcular y guardar cotizacion asociada al pedido. Ruta adicional respecto a la tabla sugerida por la Spec. |
+| `GET` | `/api/v1/envio/cotizaciones?page&limit` | Leer historial; requiere migracion 008 aplicada. |
 
-## 3. Dependencias externas
+`PATCH /api/v1/pedidos/:id/envio` pertenece al flujo de Spec 009 y registra
+transportadora, guia y valor de flete; no calcula ni persiste el historial de
+cotizacion.
 
-| Servicio | URL base | Variable de entorno | Nota |
-|----------|----------|---------------------|------|
-| Nominatim | `https://nominatim.openstreetmap.org` | `EXTERNAL_API_BASE_URL` (opcional, por defecto la URL pública) | Geocodificación pública, no requiere key |
-| OpenRouteService | `https://api.openrouteservice.org` | `OPENROUTESERVICE_API_URL`, `OPENROUTESERVICE_API_KEY` | Distancia/tiempo; key opcional |
+## Configuracion
 
-## 4. Variables de entorno (`.env.example`)
+| Variable | Funcion |
+|---|---|
+| `EXTERNAL_API_BASE_URL` | URL base de Nominatim. |
+| `EXTERNAL_API_TIMEOUT_MS` | Timeout de llamadas externas. |
+| `EXTERNAL_API_CACHE_TTL_MS` | TTL de cache de geocodificacion/cotizacion. |
+| `OPENROUTESERVICE_API_URL` | URL base de ORS. |
+| `OPENROUTESERVICE_API_KEY` | Clave requerida para consultar rutas reales; definir solo en `.env` local/secret store. |
+| `FLETE_BASE_FIJA` | Componente fijo del calculo del flete. |
+| `FLETE_COSTO_POR_KM` | Componente por kilometro. |
 
-| Variable | Valor por defecto | Descripción |
-|----------|-------------------|-------------|
-| `EXTERNAL_API_BASE_URL` | `https://nominatim.openstreetmap.org` | Base de Nominatim |
-| `EXTERNAL_API_TIMEOUT_MS` | `10000` | Timeout en ms para llamadas externas |
-| `EXTERNAL_API_CACHE_TTL_MS` | `3600000` | TTL de caché en ms (1 hora) |
-| `OPENROUTESERVICE_API_URL` | `https://api.openrouteservice.org` | Base de OpenRouteService |
-| `OPENROUTESERVICE_API_KEY` | *(vacío)* | API key de OpenRouteService (opcional) |
-| `FLETE_BASE_FIJA` | `5000` | Base fija de flete en COP |
-| `FLETE_COSTO_POR_KM` | `1200` | Costo por kilómetro en COP |
+No pegar la clave en Postman, documentacion versionada ni respuestas API. Si no
+hay clave, documentar la configuracion necesaria y dejar pendiente la prueba
+real; no simular el resultado.
 
-## 5. Cambios de base de datos
+## Esquema
 
-Se prepara `backend/database/migraciones/007_cotizaciones_envio.sql` con la tabla `CotizacionEnvio` (pendiente de aprobación/aplicación, igual que las demás migraciones del proyecto). Mientras no se aplique, el endpoint de historial responde `501 ESQUEMA_COTIZACIONES_PENDIENTE`.
+La migracion oficial `backend/database/migrations/008_create_cotizaciones_envio.sql`
+crea `CotizacionEnvio`, incluyendo una sola columna `id_pedido` y su FK. La
+migracion 009 es solo una consulta de validacion y no debe ejecutarse como DDL.
+La carpeta `database/migraciones/` es legada y no se usa en la secuencia oficial.
 
-## 6. Reglas de negocio (RN-EXT)
+## Verificacion
 
-- **RN-EXT-01**: Costo de flete = base_fija + (distancia_km × costo_por_km). Valores por defecto: 5.000 COP base + 1.200 COP/km.
-- **RN-EXT-02**: Caché de cotizaciones con TTL de 60 minutos.
-- **RN-EXT-03**: Timeout de 10 segundos por llamada a API externa.
-
-## 7. Manejo de errores de API externa
-
-| Situación | Código HTTP | Código de error |
-|-----------|-------------|-----------------|
-| API externa no disponible (502/503/504 del origen) | 502 / 503 / 504 | `API_EXTERNA_NO_DISPONIBLE` |
-| Timeout de la llamada externa | 504 | `API_EXTERNA_TIEMPO_AGOTADO` |
-| Dirección no geocodificable | 404 | `DIRECCION_NO_ENCONTRADA` |
-| Ruta no disponible entre origen y destino | 404 | `RUTA_NO_DISPONIBLE` |
-| Datos de entrada inválidos | 422 | `VALIDACION_FALLIDA` |
-| Sin autenticación | 401 | `TOKEN_REQUERIDO` |
-| Sin rol autorizado | 403 | `ACCESO_DENEGADO` |
-
-## 8. Caché
-
-- Caché en memoria (Map) con clave basada en hash de los parámetros de consulta.
-- TTL configurable (`EXTERNAL_API_CACHE_TTL_MS`, por defecto 3.600.000 ms = 60 min).
-- Las entradas expiran automáticamente; no se persisten en disco (coherente con despliegues sin estado).
-
-## 9. Transacciones
-
-- El registro de una cotización exitosa en `CotizacionEnvio` se ejecuta en una transacción MySQL (una sola tabla, pero preparado para extenderse).
-
-## 10. Resultado implementado y verificación
-
-- Endpoints implementados con validación `express-validator`, autenticación JWT, rol Administrador/Vendedor.
-- Servicio de API externa con `node:http`, timeout, caché, reintento y manejo de 502/503/504.
-- Pruebas unitarias con mocks de `node:http` (éxito, error 502/503/504, timeout, caché, dirección no encontrada).
-- Pruebas de rutas con repositorio simulado.
-- Colección Postman por spec con casos de éxito y error.
+Hay pruebas unitarias con mocks de red y pruebas de rutas; no equivalen a una
+llamada real. No se ha confirmado la clave ORS ni ejecutado el historial contra
+MySQL. La prueba real queda pendiente hasta configurar la clave y una base
+aislada migrada.

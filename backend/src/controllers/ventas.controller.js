@@ -31,7 +31,8 @@ function crearControladorVentas(servicio) {
     }),
 
     crear: ejecutar(async (req, res) => {
-      responderExito(res, await servicio.crear(req.body, req.usuario), null, 201);
+      const resultado = await servicio.crear(req.body, req.usuario);
+      responderExito(res, resultado.data, resultado.meta, 201);
     }),
 
     confirmar: ejecutar(async (req, res) => {
@@ -75,12 +76,8 @@ function crearControladorVentas(servicio) {
     }),
 
     facturarPedido: ejecutar(async (req, res) => {
-      responderExito(
-        res,
-        await servicio.facturarPedido(req.params.id, req.usuario),
-        null,
-        201
-      );
+      const resultado = await servicio.facturarPedido(req.params.id, req.usuario);
+      responderExito(res, resultado.data, resultado.meta, 201);
     }),
   };
 }

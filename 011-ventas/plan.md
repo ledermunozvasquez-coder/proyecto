@@ -1,55 +1,48 @@
-# Plan técnico — Spec 011: Ventas
+# Plan tecnico — Spec 011: Ventas
 
-**Rama prevista**: `011-ventas`
-**SRS disponible**: v1.0; la Spec detalla HU-95–HU-103.
-**Estado**: consultas y reportes físicos implementados; escrituras bloqueadas
-por brechas del esquema y decisiones tributarias.
+**Rama:** `011-ventas`
+**SRS disponible:** v1.0; la Spec detalla HU-95–HU-103
+**Estado:** lecturas, reporte, venta directa basica, anulacion y facturacion de
+pedidos tienen logica en codigo; cierre funcional y despliegue siguen pendientes.
 
-## Alcance implementado
+## Alcance implementado en codigo
 
-- Listado paginado de ventas y filtros combinables por texto, cliente, fecha,
-  rango de fecha y estado.
-- Detalle de venta con líneas físicas.
-- Reporte PDF y Excel sobre valores físicos existentes, con límite de 10 MiB.
-- Autenticación y autorización de lectura para Administrador/Vendedor; el
-  reporte requiere Administrador con permiso `Gestionar Ventas`.
-- Validaciones y pruebas unitarias con repositorios simulados.
+- Listado, detalle y reportes PDF/XLSX con los campos que existen fisicamente.
+- Crear venta directa, registrar lineas y salida de inventario dentro de una
+  transaccion.
+- Anular venta con motivo y restaurar inventario dentro de una transaccion.
+- Facturar pedido una sola vez, enlazar la venta y consumir reservas dentro de
+  una transaccion.
 
-Las rutas para crear, confirmar, agregar/quitar productos, anular, obtener
-comprobante y facturar pedido están conectadas y validan entradas, pero
-responden `501 ESQUEMA_VENTAS_PENDIENTE` cuando son válidas. No se simulan
-escrituras de inventario ni se presenta un comprobante como factura legal.
+La venta directa usa `Producto.precio_venta`; no demuestra el calculo de
+precio/margen por tipo de cliente, IVA ni costo unitario historico solicitado
+por la Spec. Las operaciones de confirmar venta, editar lineas y generar
+comprobante fiscal permanecen bloqueadas/no definidas.
 
-## Tablas físicas y relaciones
+## Migraciones y despliegue
 
-Las consultas usan `Ventas`, `Detalle_Venta`, `Clientes`, `Metodos_de_pago` y
-`Producto`. Usan `Ventas.Clientes_id`, `Ventas.Metodos_de_pago_id`,
-`Detalle_Venta.Ventas_id` y `Detalle_Venta.Producto_id`.
+La secuencia pendiente requiere, como minimo, 003 (condicional), 004, 005, 006,
+010 y 011 para relaciones de pedido, reserva de existencias, vendedor y
+trazabilidad. La secuencia unica completa y sus comprobaciones se documentan en
+[`../backend/database/PLAN_EJECUCION_MIGRACIONES.md`](../backend/database/PLAN_EJECUCION_MIGRACIONES.md).
+No ejecutar SQL desde este plan; no repetir migraciones 001/002.
 
-El total reportado procede de `Ventas.valor_total`; la fecha consultada es
-`Ventas.fecha_creacion`. Subtotal, IVA, vendedor, pedido vinculado, costo
-unitario de detalle y motivo de anulación no se exponen como datos disponibles.
+`Ventas.pedido_id` depende de 005; `Ventas.id_vendedor`, motivo de anulacion y
+`Producto.stock_reservado` dependen de 011. Las columnas `subtotal`, `iva` y
+`Detalle_Venta.costo_unitario` no se agregan en las migraciones pendientes.
 
-## Bloqueos y decisiones pendientes
+## Decisiones no resueltas
 
-Las propuestas de columnas para `Ventas` y `Detalle_Venta` están documentadas
-en `backend/database/CAMBIOS.md` y versionadas en
-`backend/database/migraciones/006_ventas.sql`; dependen de la migración 003 de
-producto/inventario. No se aplican sin aprobación. El inventario central
-tampoco puede registrar salidas seguras mientras `Producto.stock_reservado`
-no exista. Facturar pedidos requiere además saldo y método de pago persistidos.
+- `TBD-03/TBD-04`: regimen fiscal, tasa de IVA y alcance legal del comprobante.
+- Flujo de borrador/confirmacion y edicion de lineas antes de confirmar.
+- La regla de precio/margen historico por tipo de cliente.
 
-`TBD-03/TBD-04` mantiene pendiente definir régimen tributario, tarifa de IVA y
-alcance legal del comprobante. No se inventan porcentajes ni condiciones
-fiscales. El servicio central de inventario ya implementa salidas directas y
-consumo de reservas, pero el endpoint de ventas no las invoca hasta disponer de
-la migración 003 aprobada/aplicada y de los campos de venta. `schema.sql` y
-`seed.sql` no se modificaron; `CAMBIOS.md` mantiene la trazabilidad de las
-propuestas, que no se han aplicado.
+No presentar reportes internos como factura o comprobante legal. Las respuestas
+501 se mantienen en operaciones bloqueadas hasta resolver esas dependencias.
 
-## Verificación
+## Verificacion
 
-Pruebas dirigidas:
-`node --test tests\\venta.model.test.js tests\\ventas.*.test.js`.
-La integración MySQL está preparada y se omite si `RUN_DB_INTEGRATION` no es
-`1`; no se ha verificado conexión real.
+Las pruebas unitarias usan dependencias simuladas. No se ha ejecutado MySQL.
+La venta directa, anulacion y facturacion no se consideran aceptacion de extremo
+a extremo hasta ejecutar la suite de integracion en una base aislada `_test`
+con migraciones aplicadas.

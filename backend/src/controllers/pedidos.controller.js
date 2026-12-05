@@ -13,7 +13,10 @@ function crearControladorPedidos(servicio) {
 
   return {
     listar: ejecutar(async (req, res) => {
-      const resultado = await servicio.listar(req.query);
+      const resultado = await servicio.listar({
+        ...req.query,
+        ...req.pedidoScope,
+      });
       responderExito(res, resultado.data, resultado.meta);
     }),
 
@@ -23,21 +26,24 @@ function crearControladorPedidos(servicio) {
     }),
 
     obtener: ejecutar(async (req, res) => {
-      const resultado = await servicio.obtener(req.params.id);
+      const resultado = await servicio.obtener(req.params.id, {
+        ...req.query,
+        ...req.pedidoScope,
+      });
       responderExito(res, resultado.data, resultado.meta);
     }),
 
     crear: ejecutar(async (req, res) => {
-      responderExito(res, await servicio.crear(req.body, req.usuario), null, 201);
+      const resultado = await servicio.crear(
+        req.body,
+        req.usuario,
+      );
+      responderExito(res, resultado.data, resultado.meta, 201);
     }),
 
     crearPropio: ejecutar(async (req, res) => {
-      responderExito(
-        res,
-        await servicio.crearPropio(req.usuario.id, req.body),
-        null,
-        201
-      );
+      const resultado = await servicio.crearPropio(req.usuario.id, req.body);
+      responderExito(res, resultado.data, resultado.meta, 201);
     }),
 
     agregarProducto: ejecutar(async (req, res) => {
@@ -81,7 +87,10 @@ function crearControladorPedidos(servicio) {
     }),
 
     generarPdf: ejecutar(async (req, res) => {
-      const archivo = await servicio.generarPdf(req.params.id, req.usuario);
+      const archivo = await servicio.generarPdf(req.params.id, {
+        ...req.query,
+        ...req.pedidoScope,
+      });
       res.type('application/pdf')
         .setHeader('Content-Disposition', `attachment; filename="${archivo.nombre}"`)
         .status(200)
@@ -91,7 +100,10 @@ function crearControladorPedidos(servicio) {
     listarPorVencer: ejecutar(async (req, res) => {
       responderExito(
         res,
-        await servicio.listarPorVencer(req.query.horas)
+        await servicio.listarPorVencer(
+          req.query.horas,
+          req.pedidoScope && req.pedidoScope.id_vendedor_asignado
+        )
       );
     }),
 
@@ -103,10 +115,11 @@ function crearControladorPedidos(servicio) {
     }),
 
     generarReporte: ejecutar(async (req, res) => {
-      responderExito(
-        res,
-        await servicio.generarReporte(req.query, req.usuario)
-      );
+      const archivo = await servicio.generarReporte(req.query, req.usuario);
+      res.type(archivo.tipo)
+        .setHeader('Content-Disposition', `attachment; filename="${archivo.nombre}"`)
+        .status(200)
+        .send(archivo.contenido);
     }),
   };
 }

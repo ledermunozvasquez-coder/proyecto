@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { crearAbono } = require('../src/models/abono.model');
 
-test('crearAbono conserva datos físicos sin inventar pedido, estado o soporte', () => {
+test('crearAbono normaliza datos físicos y valores históricos', () => {
   const abono = crearAbono({
     id_abono: 4,
     id_credito: 2,
@@ -19,6 +19,6 @@ test('crearAbono conserva datos físicos sin inventar pedido, estado o soporte',
   assert.equal(abono.monto, 500000);
   assert.equal(abono.metodo_pago, 'Transferencia');
   assert.equal(abono.id_pedido, null);
-  assert.equal(abono.estado, null);
+  assert.equal(abono.estado, 'pagado');
   assert.equal(abono.soporte_url, null);
 });

@@ -230,6 +230,38 @@ function crearServicioInventario(repository) {
       });
     },
 
+    async reponerReserva({ idProducto, cantidad, conexion }) {
+      const unidades = validarCantidad(cantidad);
+      return ejecutarOperacion(repository, conexion, async (conexionOperacion) => {
+        const estado = await obtenerEstadoDisponible(
+          repository,
+          idProducto,
+          conexionOperacion
+        );
+        const nuevoReservado = estado.stockReservado + unidades;
+        if (nuevoReservado > estado.stockFisico) {
+          throw new ErrorAplicacion(
+            'La reserva restaurada supera las existencias físicas',
+            {
+              statusCode: 409,
+              code: 'INVENTARIO_INCONSISTENTE',
+              details: { id_producto: Number(idProducto) },
+            }
+          );
+        }
+        await repository.actualizarReservado(
+          idProducto,
+          nuevoReservado,
+          conexionOperacion
+        );
+        return {
+          id_producto: Number(idProducto),
+          cantidad_reservada: unidades,
+          stock_reservado: nuevoReservado,
+        };
+      });
+    },
+
     async registrarSalida({
       idProducto,
       cantidad,

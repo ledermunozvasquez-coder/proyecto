@@ -1,0 +1,2955 @@
+{
+  "info": {
+    "name": "Almacén El Hueco - API Backend (24 recursos)",
+    "description": "Coleccion sincronizada con las rutas registradas en backend/src/routes. Algunos flujos dependen de migraciones aun no aplicadas o de decisiones pendientes; consulte backend/docs/estado-entrega.md antes de ejecutar escrituras. No contiene credenciales.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "almacen-el-hueco-api-collection"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idUsuario",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idRol",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idCategoria",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idProducto",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idProveedor",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idCliente",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idCompra",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idVenta",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idPedido",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idCredito",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idAbono",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idMetodoPago",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idTipoCliente",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idImpuesto",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idInventario",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idDevolucion",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idMovimientoInventario",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idHistorial",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Salud",
+      "item": [
+        {
+          "name": "GET health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "description": "Verifica el estado de la API"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Autenticación (Acceso)",
+      "item": [
+        {
+          "name": "POST auth/login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"clara.benavidez12@gmail.com\",\n  \"contrasenia\": \"admin123\"\n}"
+            },
+            "description": "Inicia sesión y obtiene un token JWT"
+          }
+        },
+        {
+          "name": "POST auth/logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cierra la sesión y revoca el token"
+          }
+        },
+        {
+          "name": "POST auth/registro",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/registro",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoDocumento\": \"Cédula\",\n  \"documento\": \"123456789\",\n  \"primerNombre\": \"Juan\",\n  \"primerApellido\": \"Pérez\",\n  \"direccion\": \"Calle 123\",\n  \"telefono\": \"3001234567\",\n  \"correo\": \"juan.perez@email.com\",\n  \"contrasenia\": \"cliente123\",\n  \"autorizacionDatos\": true\n}"
+            },
+            "description": "Registra un nuevo cliente"
+          }
+        },
+        {
+          "name": "POST auth/recuperar",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/recuperar",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"clara.benavidez12@gmail.com\"\n}"
+            },
+            "description": "Solicita recuperación de contraseña"
+          }
+        },
+        {
+          "name": "POST auth/restablecer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/restablecer",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"TOKEN_DE_RECUPERACION\",\n  \"contrasenia\": \"nueva123\"\n}"
+            },
+            "description": "Restablece contraseña con token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Roles y Permisos",
+      "item": [
+        {
+          "name": "GET roles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/roles?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista todos los roles (paginado)"
+          }
+        },
+        {
+          "name": "GET roles/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/roles/{{idRol}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un rol por ID con sus permisos"
+          }
+        },
+        {
+          "name": "POST roles",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/roles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Supervisor\",\n  \"descripcion\": \"Rol de supervisión de operaciones\",\n  \"permisos\": [1, 2, 3]\n}"
+            },
+            "description": "Crea un nuevo rol con permisos"
+          }
+        },
+        {
+          "name": "PUT roles/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/roles/{{idRol}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Supervisor Senior\",\n  \"descripcion\": \"Rol de supervisión avanzada\"\n}"
+            },
+            "description": "Actualiza un rol"
+          }
+        },
+        {
+          "name": "DELETE roles/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/roles/{{idRol}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un rol (lógico)"
+          }
+        },
+        {
+          "name": "GET permisos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/permisos?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista permisos disponibles"
+          }
+        },
+        {
+          "name": "POST roles/:id/permisos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/roles/{{idRol}}/permisos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permisos\": [4, 5]\n}"
+            },
+            "description": "Asocia permisos a un rol"
+          }
+        },
+        {
+          "name": "GET roles/:id/permisos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/roles/{{idRol}}/permisos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista permisos de un rol"
+          }
+        },
+        {
+          "name": "DELETE roles/:id/permisos/:idPermiso",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/roles/{{idRol}}/permisos/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Retira un permiso de un rol"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Usuarios",
+      "item": [
+        {
+          "name": "GET usuarios/me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/usuarios/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene el perfil del usuario autenticado"
+          }
+        },
+        {
+          "name": "PUT usuarios/me",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/usuarios/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"primerNombre\": \"Clara\",\n  \"telefono\": \"3008993467\"\n}"
+            },
+            "description": "Actualiza el perfil del usuario autenticado"
+          }
+        },
+        {
+          "name": "GET usuarios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/usuarios?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista usuarios (solo admin)"
+          }
+        },
+        {
+          "name": "POST usuarios",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/usuarios",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoDocumento\": \"Cédula\",\n  \"documento\": \"999888777\",\n  \"primerNombre\": \"Nuevo\",\n  \"primerApellido\": \"Usuario\",\n  \"direccion\": \"Calle nueva\",\n  \"telefono\": \"300999888\",\n  \"correo\": \"nuevo@email.com\",\n  \"contrasenia\": \"usuario123\",\n  \"idRol\": 2,\n  \"autorizacionDatos\": true\n}"
+            },
+            "description": "Crea un nuevo usuario (solo admin)"
+          }
+        },
+        {
+          "name": "GET usuarios/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/usuarios/{{idUsuario}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un usuario por ID"
+          }
+        },
+        {
+          "name": "PUT usuarios/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/usuarios/{{idUsuario}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"300111222\",\n  \"idRol\": 2\n}"
+            },
+            "description": "Actualiza un usuario"
+          }
+        },
+        {
+          "name": "PATCH usuarios/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/usuarios/{{idUsuario}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\"\n}"
+            },
+            "description": "Cambia el estado de un usuario"
+          }
+        },
+        {
+          "name": "DELETE usuarios/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/usuarios/{{idUsuario}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un usuario (lógico)"
+          }
+        },
+        {
+          "name": "GET reportes/usuarios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reportes/usuarios?formato=pdf",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Genera reporte de usuarios"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Categorías",
+      "item": [
+        {
+          "name": "GET categorias",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categorias?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista categorías"
+          }
+        },
+        {
+          "name": "POST categorias",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/categorias",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Accesorios\",\n  \"descripcion\": \"Accesorios de moda\"\n}"
+            },
+            "description": "Crea una categoría"
+          }
+        },
+        {
+          "name": "GET categorias/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categorias/{{idCategoria}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene una categoría"
+          }
+        },
+        {
+          "name": "PATCH categorias/:id",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/categorias/{{idCategoria}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Accesorios Moda\",\n  \"descripcion\": \"Accesorios de moda actualizados\"\n}"
+            },
+            "description": "Actualiza una categoría"
+          }
+        },
+        {
+          "name": "PATCH categorias/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/categorias/{{idCategoria}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\"\n}"
+            },
+            "description": "Cambia el estado de una categoría"
+          }
+        },
+        {
+          "name": "DELETE categorias/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/categorias/{{idCategoria}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina una categoría (lógico)"
+          }
+        },
+        {
+          "name": "GET categorias/:id/historial",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categorias/{{idCategoria}}/historial",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene el historial de cambios de una categoría"
+          }
+        },
+        {
+          "name": "PUT /categorias/:idCategoria",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categorias/{{idCategoria}}",
+            "description": "Actualizar categoria; requiere soporte de historial/esquema pendiente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Categoria actualizada\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /categorias/:idCategoria/historial/:idHistorial/restauracion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/categorias/{{idCategoria}}/historial/{{idHistorial}}/restauracion",
+            "description": "Restaurar una version; requiere la tabla HistorialCategoria aun ausente."
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Productos",
+      "item": [
+        {
+          "name": "GET productos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/productos?page=1&limit=10&q=&categoria=&estado=activo",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista productos (paginado, con filtros)"
+          }
+        },
+        {
+          "name": "GET productos/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/productos/{{idProducto}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un producto por ID"
+          }
+        },
+        {
+          "name": "GET catalogo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/catalogo?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Catálogo público de productos"
+          }
+        },
+        {
+          "name": "GET productos/sin-ventas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/productos/sin-ventas?meses=6",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Productos sin ventas en los últimos meses"
+          }
+        },
+        {
+          "name": "GET productos/existencias-bajas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/productos/existencias-bajas",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Productos con stock bajo el mínimo"
+          }
+        },
+        {
+          "name": "PATCH productos/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/productos/{{idProducto}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\",\n  \"motivo\": \"Producto descontinuado\"\n}"
+            },
+            "description": "Cambia el estado de un producto"
+          }
+        },
+        {
+          "name": "DELETE productos/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/productos/{{idProducto}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un producto (lógico)"
+          }
+        },
+        {
+          "name": "GET productos/:id/comportamiento",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/productos/{{idProducto}}/comportamiento?desde=2026-01-01&hasta=2026-12-31",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Comportamiento de ventas de un producto"
+          }
+        },
+        {
+          "name": "GET productos/:id/movimientos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/productos/{{idProducto}}/movimientos?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Movimientos de inventario de un producto"
+          }
+        },
+        {
+          "name": "POST productos/:id/ajustes",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/productos/{{idProducto}}/ajustes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidadFisica\": 100,\n  \"motivo\": \"Ajuste de inventario físico\"\n}"
+            },
+            "description": "Ajusta las existencias físicas de un producto"
+          }
+        },
+        {
+          "name": "POST /productos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/productos",
+            "description": "Crear producto; la ruta valida este contrato, pero su escritura depende de campos de esquema pendientes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"PRD-TEST-001\",\n  \"nombre\": \"Producto de prueba\",\n  \"id_categoria\": 1,\n  \"talla\": \"M\",\n  \"color\": \"Negro\",\n  \"costo\": 10000,\n  \"existencia_inicial\": 5,\n  \"stock_minimo\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT /productos/:idProducto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/productos/{{idProducto}}",
+            "description": "Actualizar producto; la ruta esta registrada, pero su escritura depende de campos de esquema pendientes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Producto actualizado\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /productos/:idProducto/imagenes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/productos/{{idProducto}}/imagenes",
+            "description": "Subir imagenes; verificar soporte de carga y esquema antes de usar."
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Proveedores",
+      "item": [
+        {
+          "name": "GET proveedores",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/proveedores?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista proveedores"
+          }
+        },
+        {
+          "name": "POST proveedores",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/proveedores",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoDocumento\": \"NIT\",\n  \"documento\": \"900123456\",\n  \"primerNombre\": \"Proveedor Test\",\n  \"telefono\": \"604999888\",\n  \"nitProveedor\": \"900123456\",\n  \"correoElectronico\": \"contacto@proveedortest.com\"\n}"
+            },
+            "description": "Crea un proveedor"
+          }
+        },
+        {
+          "name": "GET proveedores/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/proveedores/{{idProveedor}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un proveedor"
+          }
+        },
+        {
+          "name": "PUT proveedores/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/proveedores/{{idProveedor}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"604111222\",\n  \"correoElectronico\": \"nuevo@proveedor.com\"\n}"
+            },
+            "description": "Actualiza un proveedor"
+          }
+        },
+        {
+          "name": "PATCH proveedores/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/proveedores/{{idProveedor}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\"\n}"
+            },
+            "description": "Cambia el estado de un proveedor"
+          }
+        },
+        {
+          "name": "DELETE proveedores/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/proveedores/{{idProveedor}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un proveedor (lógico)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Compras",
+      "item": [
+        {
+          "name": "GET compras",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/compras?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista compras"
+          }
+        },
+        {
+          "name": "POST compras",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/compras",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"COMP-003\",\n  \"proveedorId\": 1,\n  \"valorTotal\": 500000,\n  \"observaciones\": \"Compra de prueba\",\n  \"detalles\": [\n    {\n      \"productoId\": 1,\n      \"cantidad\": 10,\n      \"precioUnitario\": 20000,\n      \"precioTotal\": 200000\n    }\n  ]\n}"
+            },
+            "description": "Registra una compra con detalle"
+          }
+        },
+        {
+          "name": "GET compras/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/compras/{{idCompra}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene una compra por ID"
+          }
+        },
+        {
+          "name": "GET compras/:id/pdf",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/compras/{{idCompra}}/pdf",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Genera PDF de una compra"
+          }
+        },
+        {
+          "name": "PATCH compras/:id/anulacion",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/compras/{{idCompra}}/anulacion",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Compra anulada por error\"\n}"
+            },
+            "description": "Anula una compra"
+          }
+        },
+        {
+          "name": "GET reportes/compras",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reportes/compras?mes=9&ano=2026",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Reporte mensual de compras"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Clientes",
+      "item": [
+        {
+          "name": "GET clientes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clientes?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista clientes"
+          }
+        },
+        {
+          "name": "POST clientes",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/clientes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoDocumento\": \"Cédula\",\n  \"documento\": \"555666777\",\n  \"primerNombre\": \"Cliente\",\n  \"primerApellido\": \"Nuevo\",\n  \"telefono\": \"300555666\",\n  \"correo\": \"cliente.nuevo@email.com\",\n  \"idTipoCliente\": 2\n}"
+            },
+            "description": "Crea un cliente"
+          }
+        },
+        {
+          "name": "GET clientes/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clientes/{{idCliente}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un cliente"
+          }
+        },
+        {
+          "name": "PUT clientes/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/clientes/{{idCliente}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"300999999\",\n  \"idTipoCliente\": 1\n}"
+            },
+            "description": "Actualiza un cliente"
+          }
+        },
+        {
+          "name": "PATCH clientes/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/clientes/{{idCliente}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\"\n}"
+            },
+            "description": "Cambia el estado de un cliente (solo admin)"
+          }
+        },
+        {
+          "name": "DELETE clientes/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/clientes/{{idCliente}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un cliente (lógico, solo admin)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Pedidos",
+      "item": [
+        {
+          "name": "POST clientes/me/pedidos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/clientes/me/pedidos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metodo_pago\": \"efectivo\",\n  \"observaciones\": \"Pedido de prueba\",\n  \"productos\": [\n    {\n      \"id_producto\": 1,\n      \"cantidad\": 2\n    }\n  ]\n}"
+            },
+            "description": "Crea un pedido propio (cliente autenticado)"
+          }
+        },
+        {
+          "name": "GET clientes/me/pedidos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clientes/me/pedidos?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista pedidos propios"
+          }
+        },
+        {
+          "name": "GET pedidos/por-vencer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pedidos/por-vencer",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista pedidos por vencer"
+          }
+        },
+        {
+          "name": "GET pedidos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pedidos?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista todos los pedidos"
+          }
+        },
+        {
+          "name": "POST pedidos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pedidos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 1,\n  \"observaciones\": \"Pedido de camisetas\",\n  \"productos\": [\n    {\n      \"productoId\": 1,\n      \"cantidad\": 2\n    }\n  ]\n}"
+            },
+            "description": "Crea un nuevo pedido"
+          }
+        },
+        {
+          "name": "POST pedidos/:id/productos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}/productos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productoId\": 2,\n  \"cantidad\": 1\n}"
+            },
+            "description": "Agrega un producto a un pedido"
+          }
+        },
+        {
+          "name": "DELETE pedidos/:id/productos/:idProducto",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}/productos/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Quita un producto de un pedido"
+          }
+        },
+        {
+          "name": "PATCH pedidos/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"confirmado\"\n}"
+            },
+            "description": "Cambia el estado de un pedido"
+          }
+        },
+        {
+          "name": "PATCH pedidos/:id/anulacion",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}/anulacion",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Cliente no pagó a tiempo\"\n}"
+            },
+            "description": "Anula un pedido"
+          }
+        },
+        {
+          "name": "GET pedidos/:id/pdf",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}/pdf",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Genera PDF de un pedido"
+          }
+        },
+        {
+          "name": "PATCH pedidos/:id/envio",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}/envio",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transportadora\": \"Servientrega\",\n  \"numeroGuia\": \"GUIA-999\"\n}"
+            },
+            "description": "Registra el envío de un pedido"
+          }
+        },
+        {
+          "name": "GET pedidos/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un pedido por ID"
+          }
+        },
+        {
+          "name": "GET reportes/pedidos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reportes/pedidos?formato=pdf",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Reporte de pedidos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Créditos y Abonos",
+      "item": [
+        {
+          "name": "GET creditos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/creditos?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista créditos"
+          }
+        },
+        {
+          "name": "POST creditos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/creditos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 1,\n  \"cupoMaximo\": 1000000,\n  \"cuotas\": 12,\n  \"saldoPendiente\": 1000000,\n  \"estadoCredito\": \"Vigente\"\n}"
+            },
+            "description": "Crea un crédito (solo admin)"
+          }
+        },
+        {
+          "name": "GET clientes/me/creditos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clientes/me/creditos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista créditos propios"
+          }
+        },
+        {
+          "name": "GET creditos/por-vencer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/creditos/por-vencer?dias=30",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista créditos por vencer"
+          }
+        },
+        {
+          "name": "GET creditos/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/creditos/{{idCredito}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un crédito por ID"
+          }
+        },
+        {
+          "name": "PATCH creditos/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/creditos/{{idCredito}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Pagado\"\n}"
+            },
+            "description": "Cambia el estado de un crédito (solo admin)"
+          }
+        },
+        {
+          "name": "PATCH creditos/:id/anulacion",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/creditos/{{idCredito}}/anulacion",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Anulación por acuerdo\"\n}"
+            },
+            "description": "Anula un crédito (solo admin)"
+          }
+        },
+        {
+          "name": "POST creditos/:id/recordatorio",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/creditos/{{idCredito}}/recordatorio",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Envía recordatorio de pago"
+          }
+        },
+        {
+          "name": "POST pedidos/:id/abonos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}/abonos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 50000,\n  \"metodoPagoId\": 1,\n  \"observaciones\": \"Abono inicial\"\n}"
+            },
+            "description": "Registra un abono a un pedido"
+          }
+        },
+        {
+          "name": "POST clientes/me/pedidos/:id/abonos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/clientes/me/pedidos/{{idPedido}}/abonos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 30000,\n  \"metodoPagoId\": 1,\n  \"observaciones\": \"Abono propio\"\n}"
+            },
+            "description": "Registra un abono propio a un pedido"
+          }
+        },
+        {
+          "name": "GET abonos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/abonos?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista abonos"
+          }
+        },
+        {
+          "name": "GET clientes/me/abonos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clientes/me/abonos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista abonos propios"
+          }
+        },
+        {
+          "name": "GET abonos/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/abonos/{{idAbono}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un abono por ID"
+          }
+        },
+        {
+          "name": "PATCH abonos/:id/verificacion",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/abonos/{{idAbono}}/verificacion",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verificado\": true\n}"
+            },
+            "description": "Verifica un abono (solo admin)"
+          }
+        },
+        {
+          "name": "PATCH abonos/:id/anulacion",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/abonos/{{idAbono}}/anulacion",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Anulación de abono\"\n}"
+            },
+            "description": "Anula un abono (solo admin)"
+          }
+        },
+        {
+          "name": "GET abonos/:id/pdf",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/abonos/{{idAbono}}/pdf",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Genera PDF de un abono"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Ventas",
+      "item": [
+        {
+          "name": "POST ventas",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/ventas",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_cliente\": 1,\n  \"metodo_pago\": \"efectivo\",\n  \"productos\": [\n    {\n      \"id_producto\": 1,\n      \"cantidad\": 2\n    }\n  ]\n}"
+            },
+            "description": "Registra una venta con detalle"
+          }
+        },
+        {
+          "name": "GET ventas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/ventas?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista ventas"
+          }
+        },
+        {
+          "name": "PATCH ventas/:id/confirmacion",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/ventas/{{idVenta}}/confirmacion",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Confirma una venta"
+          }
+        },
+        {
+          "name": "GET ventas/:id/comprobante.pdf",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/ventas/{{idVenta}}/comprobante.pdf",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Genera comprobante PDF de venta"
+          }
+        },
+        {
+          "name": "POST ventas/:id/productos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/ventas/{{idVenta}}/productos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productoId\": 2,\n  \"cantidad\": 1\n}"
+            },
+            "description": "Agrega un producto a una venta"
+          }
+        },
+        {
+          "name": "DELETE ventas/:id/productos/:idProducto",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/ventas/{{idVenta}}/productos/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Quita un producto de una venta"
+          }
+        },
+        {
+          "name": "PATCH ventas/:id/anulacion",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/ventas/{{idVenta}}/anulacion",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Anulación de venta\"\n}"
+            },
+            "description": "Anula una venta (solo admin)"
+          }
+        },
+        {
+          "name": "GET ventas/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/ventas/{{idVenta}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene una venta por ID"
+          }
+        },
+        {
+          "name": "POST pedidos/:id/venta",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}/venta",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Factura un pedido como venta"
+          }
+        },
+        {
+          "name": "GET reportes/ventas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reportes/ventas?formato=pdf",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Reporte de ventas"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Indicadores",
+      "item": [
+        {
+          "name": "GET indicadores/ventas-comparativo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/indicadores/ventas-comparativo?ano=2026",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Indicador comparativo de ventas"
+          }
+        },
+        {
+          "name": "GET indicadores/pareto-productos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/indicadores/pareto-productos?ano=2026",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Indicador Pareto de productos"
+          }
+        },
+        {
+          "name": "GET indicadores/ventas-categoria",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/indicadores/ventas-categoria?ano=2026",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Ventas por categoría"
+          }
+        },
+        {
+          "name": "GET indicadores/compras-ganancias",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/indicadores/compras-ganancias?ano=2026",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Compras y ganancias"
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Envíos",
+      "item": [
+        {
+          "name": "GET envio/geocodificar",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envio/geocodificar?direccion=Medellín,+Colombia",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Geocodifica una dirección"
+          }
+        },
+        {
+          "name": "GET envio/cotizar",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envio/cotizar?origen=Medellín&destino=Pereira",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Cotiza un envío"
+          }
+        },
+        {
+          "name": "GET envio/cotizaciones",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/envio/cotizaciones?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista cotizaciones de envío"
+          }
+        },
+        {
+          "name": "POST pedidos/:id/cotizacion",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pedidos/{{idPedido}}/cotizacion",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origen\": \"Medellín\",\n  \"destino\": \"Pereira\",\n  \"lat_origen\": 6.2442,\n  \"lng_origen\": -75.5812,\n  \"lat_destino\": 4.8133,\n  \"lng_destino\": -75.6961,\n  \"distancia_km\": 250,\n  \"tiempo_min\": 300,\n  \"costo_flete\": 305000,\n  \"transportadora\": \"Envía\",\n  \"numero_guia\": \"GUIA-001\"\n}"
+            },
+            "description": "Registra una cotización asociada a un pedido"
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - Tipo de Cliente (NUEVO)",
+      "item": [
+        {
+          "name": "GET tipo-clientes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tipo-clientes?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista tipos de cliente"
+          }
+        },
+        {
+          "name": "GET tipo-clientes/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tipo-clientes/{{idTipoCliente}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un tipo de cliente"
+          }
+        },
+        {
+          "name": "POST tipo-clientes",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/tipo-clientes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Corporativo\",\n  \"descripcion\": \"Cliente corporativo con descuento\",\n  \"porcentaje\": 15\n}"
+            },
+            "description": "Crea un tipo de cliente"
+          }
+        },
+        {
+          "name": "PUT tipo-clientes/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/tipo-clientes/{{idTipoCliente}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Corporativo Plus\",\n  \"descripcion\": \"Cliente corporativo con descuento plus\",\n  \"porcentaje\": 18\n}"
+            },
+            "description": "Actualiza un tipo de cliente"
+          }
+        },
+        {
+          "name": "PATCH tipo-clientes/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/tipo-clientes/{{idTipoCliente}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\"\n}"
+            },
+            "description": "Cambia el estado de un tipo de cliente"
+          }
+        },
+        {
+          "name": "DELETE tipo-clientes/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/tipo-clientes/{{idTipoCliente}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un tipo de cliente (lógico)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 - Impuestos (NUEVO)",
+      "item": [
+        {
+          "name": "GET impuestos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/impuestos?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista impuestos"
+          }
+        },
+        {
+          "name": "GET impuestos/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/impuestos/{{idImpuesto}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un impuesto"
+          }
+        },
+        {
+          "name": "POST impuestos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/impuestos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"ICA\",\n  \"porcentaje\": 3.5,\n  \"descripcion\": \"Impuesto de industria y comercio\"\n}"
+            },
+            "description": "Crea un impuesto"
+          }
+        },
+        {
+          "name": "PUT impuestos/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/impuestos/{{idImpuesto}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"ICA Municipal\",\n  \"porcentaje\": 4.0,\n  \"descripcion\": \"Impuesto de industria y comercio municipal\"\n}"
+            },
+            "description": "Actualiza un impuesto"
+          }
+        },
+        {
+          "name": "PATCH impuestos/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/impuestos/{{idImpuesto}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\"\n}"
+            },
+            "description": "Cambia el estado de un impuesto"
+          }
+        },
+        {
+          "name": "DELETE impuestos/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/impuestos/{{idImpuesto}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un impuesto (lógico)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 - Detalle de Compra (NUEVO)",
+      "item": [
+        {
+          "name": "GET detalle-compras",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/detalle-compras?page=1&limit=10&idCompra=1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista detalles de compra"
+          }
+        },
+        {
+          "name": "GET detalle-compras/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/detalle-compras/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un detalle de compra"
+          }
+        },
+        {
+          "name": "POST detalle-compras",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/detalle-compras",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCompra\": 1,\n  \"idProducto\": 1,\n  \"cantidad\": 5,\n  \"precioUnitario\": 20000,\n  \"precioTotal\": 100000,\n  \"fechaCompra\": \"2026-09-01T10:00:00\"\n}"
+            },
+            "description": "Crea un detalle de compra"
+          }
+        },
+        {
+          "name": "PUT detalle-compras/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/detalle-compras/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": 10,\n  \"precioUnitario\": 20000,\n  \"precioTotal\": 200000\n}"
+            },
+            "description": "Actualiza un detalle de compra"
+          }
+        },
+        {
+          "name": "DELETE detalle-compras/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/detalle-compras/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un detalle de compra"
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 - Detalle de Venta (NUEVO)",
+      "item": [
+        {
+          "name": "GET detalle-ventas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/detalle-ventas?page=1&limit=10&idVenta=1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista detalles de venta"
+          }
+        },
+        {
+          "name": "GET detalle-ventas/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/detalle-ventas/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un detalle de venta"
+          }
+        },
+        {
+          "name": "POST detalle-ventas",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/detalle-ventas",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idVenta\": 1,\n  \"idProducto\": 1,\n  \"cantidad\": 2,\n  \"precioUnitario\": 25000,\n  \"precioTotal\": 50000\n}"
+            },
+            "description": "Crea un detalle de venta"
+          }
+        },
+        {
+          "name": "PUT detalle-ventas/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/detalle-ventas/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": 3,\n  \"precioUnitario\": 25000,\n  \"precioTotal\": 75000\n}"
+            },
+            "description": "Actualiza un detalle de venta"
+          }
+        },
+        {
+          "name": "DELETE detalle-ventas/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/detalle-ventas/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un detalle de venta"
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 - Métodos de Pago (NUEVO)",
+      "item": [
+        {
+          "name": "GET metodos-pago",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/metodos-pago?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista métodos de pago"
+          }
+        },
+        {
+          "name": "GET metodos-pago/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/metodos-pago/{{idMetodoPago}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un método de pago"
+          }
+        },
+        {
+          "name": "POST metodos-pago",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/metodos-pago",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nequi\",\n  \"descripcion\": \"Pago con billetera Nequi\"\n}"
+            },
+            "description": "Crea un método de pago"
+          }
+        },
+        {
+          "name": "PUT metodos-pago/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/metodos-pago/{{idMetodoPago}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nequi Plus\",\n  \"descripcion\": \"Pago con billetera Nequi versión plus\"\n}"
+            },
+            "description": "Actualiza un método de pago"
+          }
+        },
+        {
+          "name": "DELETE metodos-pago/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/metodos-pago/{{idMetodoPago}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un método de pago (lógico)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 - Detalle de Pedido (NUEVO)",
+      "item": [
+        {
+          "name": "GET detalle-pedidos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/detalle-pedidos?page=1&limit=10&idPedido=1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista detalles de pedido"
+          }
+        },
+        {
+          "name": "GET detalle-pedidos/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/detalle-pedidos/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un detalle de pedido"
+          }
+        },
+        {
+          "name": "POST detalle-pedidos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/detalle-pedidos",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idPedido\": 1,\n  \"idProducto\": 1,\n  \"cantidad\": 2,\n  \"precioUnitario\": 25000,\n  \"precioTotal\": 50000\n}"
+            },
+            "description": "Crea un detalle de pedido"
+          }
+        },
+        {
+          "name": "PUT detalle-pedidos/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/detalle-pedidos/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": 3,\n  \"precioUnitario\": 25000,\n  \"precioTotal\": 75000\n}"
+            },
+            "description": "Actualiza un detalle de pedido"
+          }
+        },
+        {
+          "name": "DELETE detalle-pedidos/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/detalle-pedidos/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un detalle de pedido"
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 - Devoluciones (NUEVO)",
+      "item": [
+        {
+          "name": "GET devoluciones",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/devoluciones?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista devoluciones"
+          }
+        },
+        {
+          "name": "GET devoluciones/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/devoluciones/{{idDevolucion}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene una devolución"
+          }
+        },
+        {
+          "name": "POST devoluciones",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/devoluciones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"2026-09-10\",\n  \"motivo\": \"Producto defectuoso\",\n  \"idVenta\": 1,\n  \"idCliente\": 1\n}"
+            },
+            "description": "Crea una devolución"
+          }
+        },
+        {
+          "name": "PUT devoluciones/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/devoluciones/{{idDevolucion}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Producto defectuoso - reembolso\"\n}"
+            },
+            "description": "Actualiza una devolución"
+          }
+        },
+        {
+          "name": "PATCH devoluciones/:id/estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/devoluciones/{{idDevolucion}}/estado",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\"\n}"
+            },
+            "description": "Cambia el estado de una devolución"
+          }
+        },
+        {
+          "name": "DELETE devoluciones/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/devoluciones/{{idDevolucion}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina una devolución (lógico)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 - Detalle de Devolución (NUEVO)",
+      "item": [
+        {
+          "name": "GET detalle-devoluciones",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/detalle-devoluciones?page=1&limit=10&idDevolucion=1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista detalles de devolución"
+          }
+        },
+        {
+          "name": "GET detalle-devoluciones/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/detalle-devoluciones/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un detalle de devolución"
+          }
+        },
+        {
+          "name": "POST detalle-devoluciones",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/detalle-devoluciones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idDevolucion\": 1,\n  \"idProducto\": 1,\n  \"cantidad\": 1,\n  \"precioUnitario\": 25000,\n  \"precioTotal\": 25000\n}"
+            },
+            "description": "Crea un detalle de devolución"
+          }
+        },
+        {
+          "name": "PUT detalle-devoluciones/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/detalle-devoluciones/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": 2,\n  \"precioUnitario\": 25000,\n  \"precioTotal\": 50000\n}"
+            },
+            "description": "Actualiza un detalle de devolución"
+          }
+        },
+        {
+          "name": "DELETE detalle-devoluciones/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/detalle-devoluciones/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un detalle de devolución"
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 - Movimiento de Inventario (NUEVO)",
+      "item": [
+        {
+          "name": "GET movimientos-inventario",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/movimientos-inventario?page=1&limit=10",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Lista movimientos de inventario"
+          }
+        },
+        {
+          "name": "GET movimientos-inventario/:id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/movimientos-inventario/{{idMovimientoInventario}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Obtiene un movimiento de inventario"
+          }
+        },
+        {
+          "name": "POST movimientos-inventario",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/movimientos-inventario",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoMovimiento\": \"ENTRADA\",\n  \"cantidad\": 50,\n  \"motivo\": \"Compra de mercancía\",\n  \"idInventario\": 1\n}"
+            },
+            "description": "Crea un movimiento de inventario"
+          }
+        },
+        {
+          "name": "PUT movimientos-inventario/:id",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/movimientos-inventario/{{idMovimientoInventario}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Motivo actualizado\"\n}"
+            },
+            "description": "Actualiza un movimiento de inventario"
+          }
+        },
+        {
+          "name": "DELETE movimientos-inventario/:id",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/movimientos-inventario/{{idMovimientoInventario}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Elimina un movimiento de inventario"
+          }
+        }
+      ]
+    }
+  ]
+}

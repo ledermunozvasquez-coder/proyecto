@@ -18,8 +18,9 @@
 
 ## Límites deliberados del esquema
 
-Los indicadores por vendedor no se calculan porque `Ventas.id_vendedor` no
-existe. La rotación no se calcula porque el esquema no persiste existencias
+Los indicadores por vendedor responden `501` en el codigo actual. La migracion
+011 propone `Ventas.id_vendedor`, pero el filtro no esta implementado y seguira
+pendiente despues de aplicar esa migracion. La rotacion no se calcula porque el esquema no persiste existencias
 promedio históricas. La ganancia bruta se devuelve como `null`: no se usa
 `Producto.precio_compra` actual como costo histórico porque
 `Detalle_Venta.costo_unitario` no existe.

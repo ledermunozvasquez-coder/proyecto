@@ -203,6 +203,22 @@ test('liberarReserva restituye disponibilidad sin modificar existencias físicas
   assert.equal(llamadas.some(([tipo]) => tipo === 'actualizar'), false);
 });
 
+test('reponerReserva permite recuperar reserva de venta anulada aun si el producto está inactivo', async () => {
+  const { repository, llamadas } = crearRepository(10, 0, 0);
+  const servicio = crearServicioInventario(repository);
+
+  const resultado = await servicio.reponerReserva({
+    idProducto: 2,
+    cantidad: 2,
+  });
+
+  assert.equal(resultado.stock_reservado, 2);
+  assert.deepEqual(
+    llamadas.find(([tipo]) => tipo === 'actualizar-reservado'),
+    ['actualizar-reservado', 2, 2, { transaccion: true }]
+  );
+});
+
 test('registrarSalida usa stock disponible y crea un movimiento en la transacción', async () => {
   const { repository, llamadas } = crearRepository(10, 4);
   const servicio = crearServicioInventario(repository);
